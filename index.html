@@ -2761,7 +2761,7 @@ function triggerGuestDownload(event) {
     // ✏️ Text printed on the frames
     const BOOTH_NAMES = "Akmal & Musfirah";
     const BOOTH_HASHTAG = "#MALamarFIRA";
-    const BOOTH_DATE = "";            // e.g. "01 . 06 . 2027" — leave "" to hide
+    const BOOTH_DATE = "01.05.2027";            // e.g. "01 . 06 . 2027" — leave "" to hide
 
     // 🖼️ OPTIONAL: your own designed background PNG for the floral frames.
     // Put the file in the SAME GitHub Pages folder as index.html (e.g. "floral-strip.png").
@@ -3135,6 +3135,9 @@ function triggerGuestDownload(event) {
     const TICKET_GATE = '♥';
     const TICKET_CODES = ['KUL', 'MYY'];
     const TICKET_TITLE = 'MALAMARFIRA AIRLINES';
+    // Number printed under the barcode. Leave "" for a different number per guest,
+    // or type your own, e.g. "01052027 AKMAL MUSFIRAH" or "2027 0601 1430 0000".
+    const TICKET_BARCODE_NUMBER = "0105 2027 0018 0005";
 
     const BOOTH_THEMES = [
       { id: 'plain',  label: '🤍 Plain' },
@@ -3426,7 +3429,11 @@ function triggerGuestDownload(event) {
         x += bw + unit * (1 + Math.floor(r() * 2.5));
       }
       let digits = '';
-      for (let i = 0; i < 16; i++) digits += Math.floor(r() * 10) + (i % 4 === 3 && i < 15 ? ' ' : '');
+      if (TICKET_BARCODE_NUMBER) {
+        digits = TICKET_BARCODE_NUMBER;
+      } else {
+        for (let i = 0; i < 16; i++) digits += Math.floor(r() * 10) + (i % 4 === 3 && i < 15 ? ' ' : '');
+      }
       ticketText(ctx, digits, B.x + B.w / 2, T.digitsY, `600 ${T.digitsSize}px "Courier Prime", "Courier New", monospace`, '#55525e', 'center', 3);
     }
 
