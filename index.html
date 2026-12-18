@@ -1037,16 +1037,12 @@
 
   /* ---- Video booth zoom ---- */
   .zoom-pills {
-    position: absolute;
-    bottom: 32px;
-    left: 50%;
-    transform: translateX(-50%);
     display: flex;
+    align-self: center;
     gap: 4px;
     padding: 4px;
-    border-radius: 20px;
-    background: rgba(0,0,0,0.45);
-    z-index: 7;
+    border-radius: 22px;
+    background: #e2e8f0;
   }
   .zoom-pills button {
     width: 36px;
@@ -1057,10 +1053,10 @@
     font-size: 12px;
     font-weight: 800;
     background: transparent;
-    color: #fff;
+    color: #2d3748;
     box-shadow: none;
   }
-  .zoom-pills button.active { background: rgba(255,255,255,0.9); color: #000; }
+  .zoom-pills button.active { background: #000; color: #fff; }
   .zoom-value {
     position: absolute;
     top: 50%;
@@ -1184,6 +1180,15 @@
     #modalNextBtn { right: -4px; }
   }
 
+  .fade-ctl { transition: opacity 0.4s ease; }
+  .fade-ctl.auto-hidden { opacity: 0 !important; pointer-events: none !important; }
+  .vid-stage {
+    height: clamp(280px, calc(100vh - 420px), 680px);
+    height: clamp(280px, calc(100dvh - 420px), 680px);
+  }
+  @media (max-height: 640px) {
+    .vid-stage { height: clamp(220px, calc(100vh - 350px), 500px); height: clamp(220px, calc(100dvh - 350px), 500px); }
+  }
   </style>
 </head>
 <body>
@@ -1340,7 +1345,7 @@
   <div id="vidcamPage" class="app-screen hidden">
     <div style="width: 100%;">
       <h1>Video Booth</h1>
-      <p style="margin-bottom: 0;">Swipe for filters · pinch to zoom · max 30s 🎥</p>
+      <p style="margin-bottom: 0;">Swipe for filters · pinch to zoom · tap to show controls</p>
     </div>
 
     <div id="vidStage" class="livecam-stage vid-stage">
@@ -1351,11 +1356,6 @@
       <div id="vidFilterTag" class="filter-name-tag"></div>
       <div id="vidFilterDots" class="filter-dots"></div>
       <div id="zoomValue" class="zoom-value">1x</div>
-      <div id="zoomPills" class="zoom-pills">
-        <button type="button" data-z="1" class="active" onclick="setVidZoom(1)">1x</button>
-        <button type="button" data-z="2" onclick="setVidZoom(2)">2x</button>
-        <button type="button" data-z="3" onclick="setVidZoom(3)">3x</button>
-      </div>
       <div id="vidProgress" class="rec-progress"><span></span></div>
       <div id="vidCountdown" class="countdown-overlay hidden"></div>
       <div id="vidFallback" class="cam-fallback hidden">
@@ -1363,6 +1363,12 @@
         <button onclick="startVidStream()" style="max-width: 240px;">🔁 Try Again</button>
         <button class="menu-btn" onclick="useNativeVideoInstead()" style="max-width: 240px;">📱 Use Phone Camera</button>
       </div>
+    </div>
+
+    <div id="zoomPills" class="zoom-pills">
+      <button type="button" data-z="1" class="active" onclick="setVidZoom(1)">1x</button>
+      <button type="button" data-z="2" onclick="setVidZoom(2)">2x</button>
+      <button type="button" data-z="3" onclick="setVidZoom(3)">3x</button>
     </div>
 
     <div id="fxPicker" class="tpl-picker"></div>
@@ -1763,6 +1769,7 @@
     currentSelectedFilter = PHOTO_FILTERS[photoFilterIndex].id;
     renderFilteredBase64();
     renderDots('filterDots', n, photoFilterIndex);
+    revealControls('photo');
     if (showTag !== false) {
       flashFilterTag('filterNameTag', PHOTO_FILTERS[photoFilterIndex].label);
       const hint = document.getElementById('photoSwipeHint');
@@ -1853,6 +1860,35 @@
     ctx.putImageData(imgData, 0, 0);
   }
 
+  // ---- Controls that fade away after 2s so guests can see the picture ----
+  const CONTROL_GROUPS = {
+    photo: ['#filterDots', '#photoPreviewHolder .swipe-arrow'],
+    vid:   ['#vidFilterDots', '#vidTimerBtn'],
+    booth: ['#themeDots', '#timerBtn']
+  };
+  const CONTROL_HIDE_MS = 2000;
+  const controlTimers = {};
+
+  function revealControls(group) {
+    const els = [];
+    (CONTROL_GROUPS[group] || []).forEach(sel => document.querySelectorAll(sel).forEach(e => els.push(e)));
+    els.forEach(e => { e.classList.add('fade-ctl'); e.classList.remove('auto-hidden'); });
+    clearTimeout(controlTimers[group]);
+    controlTimers[group] = setTimeout(() => els.forEach(e => e.classList.add('auto-hidden')), CONTROL_HIDE_MS);
+  }
+
+  // A simple tap (not a swipe or pinch) on the picture shows the controls again
+  function attachTapReveal(el, group) {
+    if (!el || el._tapReveal) return;
+    el._tapReveal = true;
+    let x = 0, y = 0;
+    el.addEventListener('pointerdown', e => { x = e.clientX; y = e.clientY; });
+    el.addEventListener('pointerup', e => {
+      if (e.target.closest('button')) return;
+      if (Math.hypot(e.clientX - x, e.clientY - y) < 12) revealControls(group);
+    });
+  }
+
   // ---- Shared little UI helpers (used by photo + video) ----------------
   function flashFilterTag(id, text) {
     const tag = document.getElementById(id);
@@ -1901,6 +1937,7 @@
 
   document.addEventListener('DOMContentLoaded', () => {
     attachSwipe(document.getElementById('photoPreviewHolder'), () => stepPhotoFilter(1), () => stepPhotoFilter(-1));
+    attachTapReveal(document.getElementById('photoPreviewHolder'), 'photo');
   });
 
     function uploadPhotoPost() {
@@ -3100,6 +3137,7 @@ function triggerGuestDownload(event) {
       const themed = !!liveTemplate.themes;
       if (themed) renderDots('themeDots', BOOTH_THEMES.length, boothThemeIndex);
       else document.getElementById('themeDots').innerHTML = '';
+      revealControls('booth');
       if (themed && showTag) flashFilterTag('themeTag', BOOTH_THEMES[boothThemeIndex].label);
       const hint = document.getElementById('themeHint');
       if (hint) {
@@ -3698,6 +3736,7 @@ function triggerGuestDownload(event) {
       preloadBoothBackgrounds();
       ensureBoothFonts();
       attachSwipe(document.getElementById('livecamStage'), () => stepBoothTheme(1), () => stepBoothTheme(-1));
+      attachTapReveal(document.getElementById('livecamStage'), 'booth');
       if (boothTheme() === 'cats') boothCatSeed = Math.floor(Math.random() * 1e9);
       buildTemplatePicker();
       selectTemplate(liveTemplate.id);
@@ -3834,6 +3873,7 @@ function triggerGuestDownload(event) {
       if (!btn) return;
       btn.textContent = liveTimer > 0 ? `⏱️ ${liveTimer}s` : '⏱️ Off';
       btn.classList.toggle('off', liveTimer === 0);
+      revealControls('booth');
     }
 
     function boothFlash() {
@@ -3948,8 +3988,7 @@ function triggerGuestDownload(event) {
       { id: 'petals',   label: '🌸 Petals' },
       { id: 'fisheye',  label: '🫧 Fisheye' },
       { id: 'twins',    label: '🪞 Twins' },
-      { id: 'tv',       label: '📺 Old TV' },
-      { id: 'names',    label: '💍 Names' }
+      { id: 'tv',       label: '📺 Old TV' }
     ];
 
     let vidStream = null, vidFacing = 'user', vidFilterIndex = 0, vidEffect = 'none', vidTimer = 0;
@@ -3977,6 +4016,7 @@ function triggerGuestDownload(event) {
       setRecUI(false);
       attachSwipe(document.getElementById('vidStage'), () => setVidFilter(vidFilterIndex + 1), () => setVidFilter(vidFilterIndex - 1));
       attachPinchZoom(document.getElementById('vidStage'));
+      attachTapReveal(document.getElementById('vidStage'), 'vid');
       setVidZoom(1, true);
       ensureBoothFonts();
       startVidStream();
@@ -4048,12 +4088,14 @@ function triggerGuestDownload(event) {
       const b = document.getElementById('vidTimerBtn');
       b.textContent = vidTimer > 0 ? `⏱️ ${vidTimer}s` : '⏱️ Off';
       b.classList.toggle('off', vidTimer === 0);
+      revealControls('vid');
     }
 
     function setVidFilter(index, showTag) {
       const n = VIDEO_FILTERS.length;
       vidFilterIndex = ((index % n) + n) % n;
       renderDots('vidFilterDots', n, vidFilterIndex);
+      revealControls('vid');
       if (showTag !== false) flashFilterTag('vidFilterTag', VIDEO_FILTERS[vidFilterIndex].label);
     }
 
@@ -4144,16 +4186,14 @@ function triggerGuestDownload(event) {
 
       if (vidEffect === 'tv') drawOldTv(ctx, w, h, t, s);
       if (vidEffect === 'hearts' || vidEffect === 'confetti' || vidEffect === 'petals') drawParticles(ctx, w, h, dt, vidEffect, s);
-      if (vidEffect === 'names') {
-        const g = ctx.createLinearGradient(0, h * 0.72, 0, h);
-        g.addColorStop(0, 'rgba(0,0,0,0)');
-        g.addColorStop(1, 'rgba(0,0,0,0.6)');
-        ctx.fillStyle = g;
-        ctx.fillRect(0, h * 0.72, w, h * 0.28);
-        boothText(ctx, BOOTH_NAMES, w / 2, h - 105 * s, `${Math.round(72 * s)}px "Great Vibes", cursive`, '#ffffff');
-        boothText(ctx, boothSubline(), w / 2, h - 45 * s, `600 ${Math.round(24 * s)}px Montserrat, sans-serif`, 'rgba(255,255,255,0.85)');
-        drawParticles(ctx, w, h, dt, 'petals', s, 12);
-      }
+      // Couple's names + hashtag baked into every video, whatever the effect
+      const g = ctx.createLinearGradient(0, h * 0.74, 0, h);
+      g.addColorStop(0, 'rgba(0,0,0,0)');
+      g.addColorStop(1, 'rgba(0,0,0,0.55)');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, h * 0.74, w, h * 0.26);
+      boothText(ctx, BOOTH_NAMES, w / 2, h - 100 * s, `${Math.round(68 * s)}px "Great Vibes", cursive`, '#ffffff', 'rgba(0,0,0,0.45)');
+      boothText(ctx, boothSubline(), w / 2, h - 44 * s, `700 ${Math.round(23 * s)}px Montserrat, sans-serif`, 'rgba(255,255,255,0.9)', 'rgba(0,0,0,0.45)');
     }
 
     // Camera frame, cropped to fill the canvas, then zoomed in from the centre
