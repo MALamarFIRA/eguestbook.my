@@ -1079,6 +1079,7 @@
   }
   .zoom-value.show { opacity: 1; }
   .vid-stage { touch-action: pan-y; }
+  #livecamStage { touch-action: pan-y; user-select: none; -webkit-user-select: none; }
 
   /* ---- Video booth controls ---- */
   .shutter-btn.rec::after { background: #e53e3e; transition: all 0.2s ease; }
@@ -1304,7 +1305,7 @@
   <div id="livecamPage" class="app-screen hidden">
     <div style="width: 100%;">
       <h1>Photo Booth</h1>
-      <p style="margin-bottom: 0;">Pick a frame, strike a pose &amp; snap! ✨</p>
+      <p style="margin-bottom: 0;">Pick a frame · swipe for themes · snap! ✨</p>
     </div>
 
     <div id="tplPicker" class="tpl-picker"></div>
@@ -1313,6 +1314,9 @@
       <canvas id="liveCanvas"></canvas>
       <video id="liveVideo" autoplay muted playsinline></video>
       <div id="shotCounter" class="shot-counter hidden"></div>
+      <div id="themeHint" class="swipe-hint gone">👆 Swipe for themes</div>
+      <div id="themeTag" class="filter-name-tag"></div>
+      <div id="themeDots" class="filter-dots"></div>
       <button id="timerBtn" class="timer-btn" type="button" onclick="cycleBoothTimer()" aria-label="Countdown timer">⏱️ 3s</button>
       <div id="countdownOverlay" class="countdown-overlay hidden"></div>
       <div id="flashOverlay" class="flash-overlay"></div>
@@ -2749,39 +2753,29 @@ function triggerGuestDownload(event) {
         }
       },
       {
-        id: 'strip', label: '🌸 1x3 Floral', width: 600, height: 1800,
-        bgImage: FLORAL_STRIP_BG, slotBorder: { size: 10, color: '#ffffff' },
+        id: 'strip', label: '🎞️ 1x3 Strip', width: 600, height: 1800,
+        bgImage: FLORAL_STRIP_BG, slotBorder: { size: 10, color: '#ffffff' }, themes: true,
+        layout: { groundY: 1620, nameY: 1468, subY: 1522, nameSize: 70, subSize: 22, seed: 11, sideBand: [6, 28] },
         slots: [
           { x: 40, y: 50,  w: 520, h: 430 },
           { x: 40, y: 510, w: 520, h: 430 },
           { x: 40, y: 970, w: 520, h: 430 }
         ],
-        background(ctx, t) {
-          if (!drawBoothBgImage(ctx, t)) drawPastelMeadow(ctx, t.width, t.height, 1620, 11);
-        },
-        foreground(ctx, t) {
-          if (!boothBgCache[t.bgImage]) drawCornerBlooms(ctx, t, 1);
-          boothText(ctx, BOOTH_NAMES, t.width / 2, 1468, '70px "Great Vibes", cursive', '#5a3d5c', true);
-          boothText(ctx, boothSubline(), t.width / 2, 1522, '700 22px Montserrat, sans-serif', '#7a5c86', true);
-        }
+        background(ctx, t) { drawThemedBackground(ctx, t); },
+        foreground(ctx, t) { drawThemedForeground(ctx, t); }
       },
       {
-        id: 'grid', label: '💐 2x2 Floral', width: 1080, height: 1350,
-        bgImage: FLORAL_GRID_BG, slotBorder: { size: 12, color: '#ffffff' },
+        id: 'grid', label: '🪟 2x2 Grid', width: 1080, height: 1350,
+        bgImage: FLORAL_GRID_BG, slotBorder: { size: 12, color: '#ffffff' }, themes: true,
+        layout: { groundY: 1185, nameY: 1060, subY: 1122, nameSize: 86, subSize: 28, seed: 23, sideBand: [14, 34] },
         slots: [
           { x: 60,  y: 40,  w: 460, h: 460 },
           { x: 560, y: 40,  w: 460, h: 460 },
           { x: 60,  y: 520, w: 460, h: 460 },
           { x: 560, y: 520, w: 460, h: 460 }
         ],
-        background(ctx, t) {
-          if (!drawBoothBgImage(ctx, t)) drawPastelMeadow(ctx, t.width, t.height, 1185, 23);
-        },
-        foreground(ctx, t) {
-          if (!boothBgCache[t.bgImage]) drawCornerBlooms(ctx, t, 1.4);
-          boothText(ctx, BOOTH_NAMES, t.width / 2, 1060, '86px "Great Vibes", cursive', '#5a3d5c', true);
-          boothText(ctx, boothSubline(), t.width / 2, 1122, '700 28px Montserrat, sans-serif', '#7a5c86', true);
-        }
+        background(ctx, t) { drawThemedBackground(ctx, t); },
+        foreground(ctx, t) { drawThemedForeground(ctx, t); }
       },
       {
         id: 'simple', label: '✨ Simple', width: 1080, height: 1350,
@@ -2821,7 +2815,7 @@ function triggerGuestDownload(event) {
       ctx.fillStyle = color;
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      if (glow) { ctx.shadowColor = 'rgba(255,255,255,0.85)'; ctx.shadowBlur = 10; }
+      if (glow) { ctx.shadowColor = typeof glow === 'string' ? glow : 'rgba(255,255,255,0.85)'; ctx.shadowBlur = 10; }
       ctx.fillText(text, x, y);
       ctx.restore();
     }
@@ -3072,12 +3066,533 @@ function triggerGuestDownload(event) {
       cluster(last.x + last.w - 18 * sc, last.y + last.h - 26 * sc);
     }
 
+
+    // =====================================================================
+    // 🎨 SWIPEABLE THEMES for the 1x3 Strip and 2x2 Grid
+    // =====================================================================
+    const BOOTH_THEMES = [
+      { id: 'plain',  label: '🤍 Plain' },
+      { id: 'floral', label: '🌸 Floral' },
+      { id: 'cats',   label: '🐱 Cat Meme' },
+      { id: 'miri',   label: '🌅 Miri Vibes' }
+    ];
+    let boothThemeIndex = 1;                          // starts on Floral
+    let boothCatSeed = Math.floor(Math.random() * 1e9);
+
+    function boothTheme() { return BOOTH_THEMES[boothThemeIndex].id; }
+    function boothThemeKey() { return boothTheme() + (boothTheme() === 'cats' ? ':' + boothCatSeed : ''); }
+
+    function setBoothTheme(index, showTag) {
+      const n = BOOTH_THEMES.length;
+      boothThemeIndex = ((index % n) + n) % n;
+      if (boothTheme() === 'cats') boothCatSeed = Math.floor(Math.random() * 1e9);   // new random cats each visit
+      updateThemeUI(showTag);
+    }
+
+    function stepBoothTheme(dir) {
+      if (liveBusy || !liveTemplate.themes) return;
+      setBoothTheme(boothThemeIndex + dir, true);
+      const hint = document.getElementById('themeHint');
+      if (hint) hint.classList.add('gone');
+    }
+
+    function updateThemeUI(showTag, showHint) {
+      const themed = !!liveTemplate.themes;
+      if (themed) renderDots('themeDots', BOOTH_THEMES.length, boothThemeIndex);
+      else document.getElementById('themeDots').innerHTML = '';
+      if (themed && showTag) flashFilterTag('themeTag', BOOTH_THEMES[boothThemeIndex].label);
+      const hint = document.getElementById('themeHint');
+      if (hint) {
+        clearTimeout(hint._t);
+        if (themed && showHint) {
+          hint.classList.remove('gone');
+          hint._t = setTimeout(() => hint.classList.add('gone'), 3500);
+        } else if (!themed) hint.classList.add('gone');
+      }
+    }
+
+    function drawThemedBackground(ctx, t) {
+      const L = t.layout, theme = boothTheme();
+      if (theme === 'plain') return drawPlainTheme(ctx, t);
+      if (theme === 'cats')  return drawCatBackground(ctx, t);
+      if (theme === 'miri')  return drawMiriScene(ctx, t);
+      if (!drawBoothBgImage(ctx, t)) drawPastelMeadow(ctx, t.width, t.height, L.groundY, L.seed);
+    }
+
+    function drawThemedForeground(ctx, t) {
+      const L = t.layout, theme = boothTheme(), cx = t.width / 2;
+      const nameFont = `${L.nameSize}px "Great Vibes", cursive`;
+      const subFont = `700 ${L.subSize}px Montserrat, sans-serif`;
+      if (theme === 'plain') {
+        const P = plainTextY(t);
+        boothText(ctx, BOOTH_NAMES, cx, P.nameY, nameFont, '#2d3748');
+        boothText(ctx, boothSubline(), cx, P.subY, subFont, '#8a7f72');
+      } else if (theme === 'cats') {
+        drawCatForeground(ctx, t);
+        boothText(ctx, BOOTH_NAMES, cx, L.nameY, nameFont, '#5b3a29', true);
+        boothText(ctx, boothSubline(), cx, L.subY, subFont, '#8a5a3c', true);
+      } else if (theme === 'miri') {
+        boothText(ctx, BOOTH_NAMES, cx, L.nameY, nameFont, '#fff4d6', 'rgba(60, 15, 60, 0.75)');
+        boothText(ctx, boothSubline(), cx, L.subY, subFont, '#ffe0b0', 'rgba(60, 15, 60, 0.75)');
+      } else {
+        if (!boothBgCache[t.bgImage]) drawCornerBlooms(ctx, t, t.id === 'grid' ? 1.4 : 1);
+        boothText(ctx, BOOTH_NAMES, cx, L.nameY, nameFont, '#5a3d5c', true);
+        boothText(ctx, boothSubline(), cx, L.subY, subFont, '#7a5c86', true);
+      }
+    }
+
+    // Plain theme: names sit in the middle of the space under the photos
+    function plainTextY(t) {
+      const last = t.slots[t.slots.length - 1];
+      const b = t.slotBorder ? t.slotBorder.size : 0;
+      const mid = (last.y + last.h + b + t.height) / 2;
+      const L = t.layout;
+      return { nameY: mid - (L.subY - L.nameY) / 2, subY: mid + (L.subY - L.nameY) / 2 };
+    }
+
+    // ---- 🤍 PLAIN: clean cream card, soft shadows under the photos ----
+    function drawPlainTheme(ctx, t) {
+      ctx.fillStyle = '#fbf8f3';
+      ctx.fillRect(0, 0, t.width, t.height);
+      ctx.strokeStyle = '#e6ddd0';
+      ctx.lineWidth = 2;
+      ctx.strokeRect(14, 14, t.width - 28, t.height - 28);
+      ctx.save();
+      ctx.shadowColor = 'rgba(0,0,0,0.14)';
+      ctx.shadowBlur = 18;
+      ctx.shadowOffsetY = 4;
+      ctx.fillStyle = '#ffffff';
+      const b = t.slotBorder ? t.slotBorder.size : 0;
+      t.slots.forEach(sl => ctx.fillRect(sl.x - b, sl.y - b, sl.w + b * 2, sl.h + b * 2));
+      ctx.restore();
+      // tiny divider between the names and the hashtag line
+      const P = plainTextY(t), cx = t.width / 2, y = (P.nameY + P.subY) / 2 + 4;
+      ctx.strokeStyle = '#d8ccbb';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.moveTo(cx - 60, y); ctx.lineTo(cx - 10, y); ctx.moveTo(cx + 10, y); ctx.lineTo(cx + 60, y); ctx.stroke();
+      ctx.fillStyle = '#d8a7b5';
+      ctx.beginPath(); ctx.arc(cx, y, 3.5, 0, Math.PI * 2); ctx.fill();
+    }
+
+    // ---- 🐱 CAT MEME: random cartoon cats + meme captions ----
+    const CAT_COATS = [
+      { body: '#f4a259', dark: '#d9822b', ear: '#f9c6a8' },                 // orange tabby
+      { body: '#9aa5b1', dark: '#7b8794', ear: '#f3c4cf' },                 // grey
+      { body: '#33333a', dark: '#1c1c20', ear: '#c98a9a', iris: '#ffd23f' }, // black
+      { body: '#fbf7f0', dark: '#e3d5c2', ear: '#f7b7c4', iris: '#7cc4f0' }, // white
+      { body: '#c9a27e', dark: '#8a6a4f', ear: '#f2c7b0', iris: '#6fb3e8' }  // brown
+    ];
+    const CAT_FACES = ['happy', 'shock', 'cool', 'side', 'blep'];
+    const CAT_CAPTIONS = [
+      'MEOW-RIED!',
+      'PURR-FECT MATCH',
+      'NO CAT-ASTROPHES TODAY',
+      'TAHNIAH! NOW BAGI TUNA',
+      'THEY SAID YES. I SAID MEOW.',
+      'HUMANS GOT MARRIED. WHERE IS MY FISH',
+      'I CAME FOR THE NASI MINYAK',
+      'OFFICIAL WEDDING INSPECTOR',
+      'SAH! NOW PET ME',
+      'CONGRATS. NOW FEED ME.'
+    ];
+
+    function catPicks(seed) {
+      const r = boothRandom(seed);
+      const pick = a => a[Math.floor(r() * a.length)];
+      const c1 = pick(CAT_COATS);
+      let c2 = pick(CAT_COATS);
+      while (c2 === c1) c2 = pick(CAT_COATS);
+      const f1 = pick(CAT_FACES);
+      let f2 = pick(CAT_FACES);
+      while (f2 === f1) f2 = pick(CAT_FACES);
+      return { c1, c2, f1, f2, caption: pick(CAT_CAPTIONS), seed };
+    }
+
+    function drawCatBackground(ctx, t) {
+      const w = t.width, h = t.height, sc = w / 600;
+      const g = ctx.createLinearGradient(0, 0, 0, h);
+      g.addColorStop(0, '#fff6d8');
+      g.addColorStop(1, '#ffe0c8');
+      ctx.fillStyle = g;
+      ctx.fillRect(0, 0, w, h);
+      const r = boothRandom(boothCatSeed + 7);
+      const count = Math.round((w * h) / (9000 * sc * sc));
+      for (let i = 0; i < count; i++) {
+        drawPawPrint(ctx, r() * w, r() * h, (9 + r() * 6) * sc, r() * Math.PI * 2, 'rgba(214, 160, 110, 0.25)');
+      }
+      // little fish snacks
+      ctx.font = `${Math.round(22 * sc)}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`;
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.globalAlpha = 0.5;
+      for (let i = 0; i < count / 6; i++) ctx.fillText(r() > 0.5 ? '🐟' : '🧶', r() * w, r() * h);
+      ctx.globalAlpha = 1;
+    }
+
+    function drawCatForeground(ctx, t) {
+      const w = t.width, h = t.height, sc = w / 600;
+      const P = catPicks(boothCatSeed);
+      const isStrip = t.id === 'strip';
+
+      // paws hanging over the top of the first photo
+      const s0 = t.slots[0];
+      drawPaw(ctx, s0.x + s0.w - 95 * sc, s0.y - 2 * sc, 22 * sc, P.c1);
+      drawPaw(ctx, s0.x + s0.w - 45 * sc, s0.y - 2 * sc, 22 * sc, P.c1);
+
+      // main cat peeking up from the bottom edge
+      const R1 = isStrip ? 105 : 115;
+      const c1x = isStrip ? w * 0.24 : 180, c1y = h - (isStrip ? 40 : 35);
+      drawCatHead(ctx, c1x, c1y, R1, P.c1, P.f1);
+      drawPaw(ctx, c1x - R1 * 0.55, h - 8, R1 * 0.22, P.c1);
+      drawPaw(ctx, c1x + R1 * 0.55, h - 8, R1 * 0.22, P.c1);
+
+      // second cat
+      const R2 = isStrip ? 58 : 100;
+      const c2x = isStrip ? w * 0.85 : 900, c2y = h - (isStrip ? 22 : 30);
+      drawCatHead(ctx, c2x, c2y, R2, P.c2, P.f2);
+
+      // meme caption
+      if (isStrip) drawMemeText(ctx, P.caption, w * 0.7, 1640, 290, 42);
+      else drawMemeText(ctx, P.caption, w / 2, 1248, 440, 50);
+    }
+
+    function drawPawPrint(ctx, x, y, r, rot, color) {
+      ctx.save();
+      ctx.translate(x, y); ctx.rotate(rot);
+      ctx.fillStyle = color;
+      ctx.beginPath(); ctx.ellipse(0, r * 0.5, r, r * 0.8, 0, 0, Math.PI * 2); ctx.fill();
+      [[-1.1, -0.6], [-0.4, -1.2], [0.4, -1.2], [1.1, -0.6]].forEach(([dx, dy]) => {
+        ctx.beginPath(); ctx.arc(dx * r, dy * r, r * 0.36, 0, Math.PI * 2); ctx.fill();
+      });
+      ctx.restore();
+    }
+
+    function drawPaw(ctx, x, y, r, coat) {
+      ctx.save();
+      ctx.fillStyle = coat.body;
+      ctx.strokeStyle = 'rgba(0,0,0,0.25)';
+      ctx.lineWidth = Math.max(1.5, r * 0.08);
+      ctx.beginPath(); ctx.ellipse(x, y, r, r * 0.8, 0, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.strokeStyle = 'rgba(0,0,0,0.3)';
+      [-0.35, 0.35].forEach(dx => {
+        ctx.beginPath(); ctx.moveTo(x + dx * r, y + r * 0.75); ctx.lineTo(x + dx * r, y + r * 0.2); ctx.stroke();
+      });
+      ctx.restore();
+    }
+
+    function drawCatHead(ctx, cx, cy, R, coat, face) {
+      ctx.save();
+      const outline = 'rgba(0,0,0,0.22)';
+      const ear = dir => {
+        ctx.fillStyle = coat.body;
+        ctx.beginPath();
+        ctx.moveTo(cx + dir * R * 0.9, cy - R * 0.2);
+        ctx.lineTo(cx + dir * R * 0.78, cy - R * 1.18);
+        ctx.lineTo(cx + dir * R * 0.18, cy - R * 0.72);
+        ctx.closePath(); ctx.fill();
+        ctx.strokeStyle = outline; ctx.lineWidth = R * 0.035; ctx.stroke();
+        ctx.fillStyle = coat.ear;
+        ctx.beginPath();
+        ctx.moveTo(cx + dir * R * 0.76, cy - R * 0.4);
+        ctx.lineTo(cx + dir * R * 0.72, cy - R * 0.98);
+        ctx.lineTo(cx + dir * R * 0.35, cy - R * 0.7);
+        ctx.closePath(); ctx.fill();
+      };
+      ear(-1); ear(1);
+
+      ctx.fillStyle = coat.body;
+      ctx.beginPath(); ctx.ellipse(cx, cy, R, R * 0.86, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = outline; ctx.lineWidth = R * 0.035; ctx.stroke();
+
+      // forehead stripes
+      ctx.strokeStyle = coat.dark; ctx.lineWidth = R * 0.07; ctx.lineCap = 'round';
+      [-0.2, 0, 0.2].forEach(dx => {
+        ctx.beginPath(); ctx.moveTo(cx + dx * R, cy - R * 0.78); ctx.lineTo(cx + dx * R * 0.8, cy - R * 0.52); ctx.stroke();
+      });
+      // blush
+      ctx.fillStyle = 'rgba(255, 140, 160, 0.35)';
+      [-1, 1].forEach(d => { ctx.beginPath(); ctx.ellipse(cx + d * R * 0.55, cy + R * 0.2, R * 0.16, R * 0.09, 0, 0, Math.PI * 2); ctx.fill(); });
+
+      const ex = R * 0.38, ey = cy - R * 0.1, er = R * 0.2;
+      const iris = coat.iris || '#8bd17c';
+      const eyeNormal = (lookX, lid) => {
+        [-1, 1].forEach(d => {
+          const x = cx + d * ex;
+          ctx.fillStyle = '#ffffff';
+          ctx.beginPath(); ctx.arc(x, ey, er, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = iris;
+          ctx.beginPath(); ctx.arc(x + lookX * er * 0.4, ey, er * 0.72, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#111';
+          ctx.beginPath(); ctx.ellipse(x + lookX * er * 0.45, ey, er * 0.26, er * 0.55, 0, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#fff';
+          ctx.beginPath(); ctx.arc(x + lookX * er * 0.3 - er * 0.2, ey - er * 0.3, er * 0.16, 0, Math.PI * 2); ctx.fill();
+          if (lid) {   // half-closed judgy eyelid
+            ctx.fillStyle = coat.body;
+            ctx.fillRect(x - er * 1.1, ey - er * 1.1, er * 2.2, er * 1.05);
+            ctx.strokeStyle = '#222'; ctx.lineWidth = R * 0.04;
+            ctx.beginPath(); ctx.moveTo(x - er, ey - er * 0.05); ctx.lineTo(x + er, ey - er * 0.05); ctx.stroke();
+          }
+        });
+      };
+
+      if (face === 'happy') {
+        ctx.strokeStyle = '#222'; ctx.lineWidth = R * 0.06;
+        [-1, 1].forEach(d => { ctx.beginPath(); ctx.arc(cx + d * ex, ey + er * 0.4, er * 0.75, Math.PI * 1.15, Math.PI * 1.85); ctx.stroke(); });
+      } else if (face === 'shock') {
+        [-1, 1].forEach(d => {
+          ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(cx + d * ex, ey, er * 1.25, 0, Math.PI * 2); ctx.fill();
+          ctx.fillStyle = '#111'; ctx.beginPath(); ctx.arc(cx + d * ex, ey, er * 0.32, 0, Math.PI * 2); ctx.fill();
+        });
+      } else if (face === 'cool') {
+        ctx.fillStyle = '#111';
+        [-1, 1].forEach(d => {
+          ctx.beginPath();
+          ctx.moveTo(cx + d * ex - er * 1.3, ey - er * 0.7);
+          ctx.lineTo(cx + d * ex + er * 1.3, ey - er * 0.7);
+          ctx.lineTo(cx + d * ex + er * 1.0, ey + er * 0.75);
+          ctx.lineTo(cx + d * ex - er * 1.0, ey + er * 0.75);
+          ctx.closePath(); ctx.fill();
+        });
+        ctx.fillRect(cx - ex, ey - er * 0.7, ex * 2, er * 0.3);
+        ctx.strokeStyle = 'rgba(255,255,255,0.7)'; ctx.lineWidth = R * 0.03;
+        [-1, 1].forEach(d => { ctx.beginPath(); ctx.moveTo(cx + d * ex - er * 0.6, ey - er * 0.3); ctx.lineTo(cx + d * ex - er * 0.1, ey + er * 0.3); ctx.stroke(); });
+      } else if (face === 'side') {
+        eyeNormal(1, true);
+      } else {
+        eyeNormal(0, false);
+      }
+
+      // nose + mouth
+      const ny = cy + R * 0.18;
+      ctx.fillStyle = '#f48aa4';
+      ctx.beginPath(); ctx.moveTo(cx - R * 0.08, ny - R * 0.05); ctx.lineTo(cx + R * 0.08, ny - R * 0.05); ctx.lineTo(cx, ny + R * 0.05); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = '#222'; ctx.lineWidth = R * 0.04; ctx.lineCap = 'round';
+      if (face === 'shock') {
+        ctx.fillStyle = '#5a2330';
+        ctx.beginPath(); ctx.ellipse(cx, ny + R * 0.2, R * 0.08, R * 0.11, 0, 0, Math.PI * 2); ctx.fill();
+      } else {
+        ctx.beginPath();
+        ctx.moveTo(cx, ny + R * 0.05); ctx.quadraticCurveTo(cx - R * 0.05, ny + R * 0.18, cx - R * 0.15, ny + R * 0.12);
+        ctx.moveTo(cx, ny + R * 0.05); ctx.quadraticCurveTo(cx + R * 0.05, ny + R * 0.18, cx + R * 0.15, ny + R * 0.12);
+        ctx.stroke();
+        if (face === 'blep') {
+          ctx.fillStyle = '#ff7f9e';
+          ctx.beginPath(); ctx.ellipse(cx + R * 0.02, ny + R * 0.2, R * 0.07, R * 0.09, 0, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+      // whiskers
+      ctx.strokeStyle = coat.body === '#33333a' ? 'rgba(255,255,255,0.7)' : 'rgba(0,0,0,0.45)';
+      ctx.lineWidth = R * 0.02;
+      [-1, 1].forEach(d => {
+        [-0.06, 0.04, 0.14].forEach((dy, i) => {
+          ctx.beginPath();
+          ctx.moveTo(cx + d * R * 0.3, ny + dy * R);
+          ctx.lineTo(cx + d * R * 0.95, ny + dy * R + (i - 1) * R * 0.12);
+          ctx.stroke();
+        });
+      });
+      ctx.restore();
+    }
+
+    // Classic meme lettering: bold white capitals with a black outline, auto-fits up to 2 lines
+    function drawMemeText(ctx, text, cx, cy, maxW, size) {
+      const words = text.toUpperCase().split(' ');
+      let lines = [], fs = size;
+      for (; fs >= 18; fs -= 2) {
+        ctx.font = `900 ${fs}px Impact, "Arial Black", "Helvetica Neue", Arial, sans-serif`;
+        lines = []; let cur = '';
+        words.forEach(wd => {
+          const test = cur ? cur + ' ' + wd : wd;
+          if (ctx.measureText(test).width > maxW && cur) { lines.push(cur); cur = wd; } else cur = test;
+        });
+        lines.push(cur);
+        if (lines.length <= 2 && lines.every(l => ctx.measureText(l).width <= maxW)) break;
+      }
+      ctx.save();
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.lineJoin = 'round';
+      ctx.lineWidth = fs * 0.18;
+      ctx.strokeStyle = '#000';
+      ctx.fillStyle = '#fff';
+      const lh = fs * 1.08, y0 = cy - (lines.length - 1) * lh / 2;
+      lines.forEach((l, i) => { ctx.strokeText(l, cx, y0 + i * lh); ctx.fillText(l, cx, y0 + i * lh); });
+      ctx.restore();
+    }
+
+    // ---- 🌅 MIRI VIBES: sunset over the sea, Canada Hill oil derrick, hornbill, Orang Ulu-inspired borders ----
+    function drawMiriScene(ctx, t) {
+      const w = t.width, h = t.height, L = t.layout, hy = L.groundY, sc = w / 600;
+
+      const sky = ctx.createLinearGradient(0, 0, 0, hy);
+      sky.addColorStop(0, '#2b1b4f');
+      sky.addColorStop(0.45, '#7b2d6b');
+      sky.addColorStop(0.75, '#e0566b');
+      sky.addColorStop(0.92, '#f99a4a');
+      sky.addColorStop(1, '#ffd27a');
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, w, h);
+
+      // thin glowing cloud streaks
+      const r = boothRandom(L.seed + 99);
+      for (let i = 0; i < 9; i++) {
+        const y = hy * (0.35 + r() * 0.6);
+        ctx.fillStyle = `rgba(255, ${170 + Math.round(r() * 60)}, ${150 + Math.round(r() * 50)}, ${0.18 + r() * 0.2})`;
+        ctx.beginPath(); ctx.ellipse(r() * w, y, (80 + r() * 140) * sc, (4 + r() * 5) * sc, 0, 0, Math.PI * 2); ctx.fill();
+      }
+
+      // setting sun
+      const sunR = 62 * sc, sunX = w * 0.58;
+      const sg = ctx.createRadialGradient(sunX, hy, sunR * 0.2, sunX, hy, sunR * 2.6);
+      sg.addColorStop(0, 'rgba(255, 236, 170, 0.9)');
+      sg.addColorStop(1, 'rgba(255, 200, 120, 0)');
+      ctx.fillStyle = sg; ctx.fillRect(0, hy - sunR * 3, w, sunR * 3);
+      ctx.fillStyle = '#ffe9a8';
+      ctx.beginPath(); ctx.arc(sunX, hy, sunR, Math.PI, 0); ctx.fill();
+
+      // South China Sea with golden sun path
+      const sea = ctx.createLinearGradient(0, hy, 0, h);
+      sea.addColorStop(0, '#6a3f78');
+      sea.addColorStop(1, '#1f1a3d');
+      ctx.fillStyle = sea; ctx.fillRect(0, hy, w, h - hy);
+      for (let y = hy + 6 * sc, i = 0; y < h; y += 9 * sc, i++) {
+        const spread = (20 + (y - hy) * 0.9) * (0.6 + r() * 0.5);
+        ctx.fillStyle = `rgba(255, 214, 140, ${Math.max(0.08, 0.55 - (y - hy) / (h - hy) * 0.5)})`;
+        ctx.fillRect(sunX - spread / 2 + (r() - 0.5) * 20 * sc, y, spread, 2.5 * sc);
+      }
+
+      const sil = '#25122f';
+      // Canada Hill + the Grand Old Lady (Miri's first oil well)
+      ctx.fillStyle = sil;
+      ctx.beginPath();
+      ctx.moveTo(0, hy + 2);
+      ctx.bezierCurveTo(w * 0.05, hy - 55 * sc, w * 0.22, hy - 62 * sc, w * 0.36, hy + 2);
+      ctx.closePath(); ctx.fill();
+      drawOilDerrick(ctx, w * 0.13, hy - 52 * sc, 105 * sc, sil);
+
+      // palms on the right
+      drawPalmSilhouette(ctx, w * 0.9, hy + 2, 150 * sc, 22 * sc, sil, sc);
+      drawPalmSilhouette(ctx, w * 0.8, hy + 2, 110 * sc, -14 * sc, sil, sc);
+
+      // hornbills flying in the evening sky
+      drawHornbill(ctx, w * 0.76, hy - 150 * sc, 34 * sc, sil);
+      drawHornbill(ctx, w * 0.2, hy - 175 * sc, 24 * sc, sil);
+
+      // Orang Ulu-inspired motif borders down both sides
+      const [bx, bw] = L.sideBand;
+      drawMotifBand(ctx, bx, 0, bw, h);
+      drawMotifBand(ctx, w - bx - bw, 0, bw, h);
+
+      // place name on the water
+      ctx.save();
+      ctx.font = `700 ${Math.round(16 * sc)}px Montserrat, sans-serif`;
+      ctx.fillStyle = 'rgba(255, 224, 176, 0.85)';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      if ('letterSpacing' in ctx) ctx.letterSpacing = `${Math.round(5 * sc)}px`;
+      ctx.fillText('MIRI · SARAWAK', w / 2, h - 28 * sc);
+      ctx.restore();
+    }
+
+    function drawOilDerrick(ctx, x, baseY, height, color) {
+      const top = baseY - height, bw = height * 0.2, tw = height * 0.05;
+      ctx.save();
+      ctx.strokeStyle = color; ctx.lineWidth = Math.max(1.5, height * 0.03); ctx.lineCap = 'round';
+      ctx.beginPath();
+      ctx.moveTo(x - bw, baseY); ctx.lineTo(x - tw, top);
+      ctx.moveTo(x + bw, baseY); ctx.lineTo(x + tw, top);
+      const steps = 6;
+      for (let i = 0; i <= steps; i++) {
+        const k = i / steps, y = baseY - height * k, half = bw + (tw - bw) * k;
+        ctx.moveTo(x - half, y); ctx.lineTo(x + half, y);
+        if (i < steps) {
+          const k2 = (i + 1) / steps, y2 = baseY - height * k2, half2 = bw + (tw - bw) * k2;
+          ctx.moveTo(x - half, y); ctx.lineTo(x + half2, y2);
+          ctx.moveTo(x + half, y); ctx.lineTo(x - half2, y2);
+        }
+      }
+      ctx.stroke();
+      ctx.fillStyle = color;
+      ctx.fillRect(x - tw * 2.2, top - height * 0.05, tw * 4.4, height * 0.05);
+      ctx.restore();
+    }
+
+    function drawPalmSilhouette(ctx, baseX, baseY, height, lean, color, sc) {
+      const topX = baseX + lean, topY = baseY - height;
+      ctx.save();
+      ctx.strokeStyle = color; ctx.fillStyle = color;
+      ctx.lineWidth = 7 * sc; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(baseX, baseY); ctx.quadraticCurveTo(baseX - lean * 0.3, baseY - height * 0.5, topX, topY); ctx.stroke();
+      [-170, -140, -110, -70, -40, -10, 160].forEach(deg => {
+        const a = deg * Math.PI / 180, Ln = height * 0.45;
+        const tipX = topX + Math.cos(a) * Ln, tipY = topY + Math.sin(a) * Ln + Ln * 0.45;
+        const midX = topX + Math.cos(a) * Ln * 0.5, midY = topY + Math.sin(a) * Ln * 0.5 - 4 * sc;
+        const nx = -Math.sin(a) * 6 * sc, ny = Math.cos(a) * 6 * sc;
+        ctx.beginPath();
+        ctx.moveTo(topX, topY);
+        ctx.quadraticCurveTo(midX + nx, midY + ny, tipX, tipY);
+        ctx.quadraticCurveTo(midX - nx, midY - ny, topX, topY);
+        ctx.fill();
+      });
+      ctx.restore();
+    }
+
+    // Simple hornbill silhouette: wings out, long curved beak with casque
+    function drawHornbill(ctx, x, y, s, color) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.fillStyle = color;
+      ctx.beginPath(); ctx.ellipse(0, 0, s * 1.1, s * 0.42, -0.1, 0, Math.PI * 2); ctx.fill();          // body
+      ctx.beginPath(); ctx.moveTo(-s * 0.9, -s * 0.1); ctx.lineTo(-s * 2.3, -s * 0.35); ctx.lineTo(-s * 2.3, s * 0.25); ctx.lineTo(-s * 0.9, s * 0.2); ctx.fill(); // tail
+      ctx.beginPath(); ctx.arc(s * 1.05, -s * 0.25, s * 0.38, 0, Math.PI * 2); ctx.fill();               // head
+      ctx.beginPath();                                                                                   // beak
+      ctx.moveTo(s * 1.3, -s * 0.38); ctx.quadraticCurveTo(s * 2.2, -s * 0.4, s * 2.6, s * 0.2);
+      ctx.quadraticCurveTo(s * 2.0, -s * 0.05, s * 1.3, -s * 0.1); ctx.fill();
+      ctx.beginPath();                                                                                   // casque
+      ctx.moveTo(s * 1.25, -s * 0.5); ctx.quadraticCurveTo(s * 1.9, -s * 0.95, s * 2.25, -s * 0.5);
+      ctx.quadraticCurveTo(s * 1.8, -s * 0.55, s * 1.3, -s * 0.36); ctx.fill();
+      ctx.beginPath();                                                                                   // wings
+      ctx.moveTo(-s * 0.3, -s * 0.2); ctx.quadraticCurveTo(-s * 0.2, -s * 1.9, s * 0.9, -s * 2.0);
+      ctx.quadraticCurveTo(s * 0.5, -s * 0.9, s * 0.5, -s * 0.2); ctx.fill();
+      ctx.beginPath();
+      ctx.moveTo(-s * 0.2, s * 0.2); ctx.quadraticCurveTo(-s * 0.4, s * 1.4, s * 0.6, s * 1.6);
+      ctx.quadraticCurveTo(s * 0.3, s * 0.8, s * 0.5, s * 0.2); ctx.fill();
+      ctx.restore();
+    }
+
+    // Repeating spiral-hook pattern in black, white, yellow and red
+    function drawMotifBand(ctx, x, y, bw, bh) {
+      ctx.save();
+      ctx.fillStyle = '#16121a';
+      ctx.fillRect(x, y, bw, bh);
+      ctx.strokeStyle = '#f7f0e3';
+      ctx.lineWidth = Math.max(1.5, bw * 0.09);
+      ctx.lineCap = 'round';
+      const cell = bw * 1.5;
+      for (let cy = y + cell / 2, i = 0; cy < y + bh; cy += cell, i++) {
+        const cx = x + bw / 2, dir = i % 2 ? 1 : -1, R = bw * 0.38;
+        ctx.beginPath();
+        for (let a = 0; a <= Math.PI * 3.2; a += 0.15) {
+          const rr = R * (a / (Math.PI * 3.2));
+          const px = cx + dir * Math.cos(a) * rr, py = cy + Math.sin(a) * rr;
+          if (a === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+        }
+        ctx.stroke();
+        ctx.fillStyle = i % 2 ? '#f2b705' : '#d7263d';
+        ctx.beginPath(); ctx.arc(cx, cy + cell / 2, bw * 0.1, 0, Math.PI * 2); ctx.fill();
+      }
+      ctx.strokeStyle = '#f2b705';
+      ctx.lineWidth = Math.max(1, bw * 0.05);
+      ctx.strokeRect(x + 1, y - 2, bw - 2, bh + 4);
+      ctx.restore();
+    }
+
     // ---- Compose one frame of a template ----------------------------------
     // sources[i] = { kind: 'shot', el } | { kind: 'live' } | { kind: 'pending' }
     // Background art is drawn once per frame-type and reused (keeps the live preview smooth)
     const templateBgCache = {};
     function getTemplateBackground(tpl) {
-      const key = tpl.id + '|' + (tpl.bgImage && boothBgCache[tpl.bgImage] ? 'img' : 'drawn');
+      const key = tpl.id + '|' + (tpl.themes ? boothThemeKey() : '') + '|' + (tpl.bgImage && boothBgCache[tpl.bgImage] ? 'img' : 'drawn');
+      if (!templateBgCache[key] && Object.keys(templateBgCache).length > 8) {
+        Object.keys(templateBgCache).forEach(k => delete templateBgCache[k]);   // keep memory low on phones
+      }
       if (!templateBgCache[key]) {
         const c = document.createElement('canvas');
         c.width = tpl.width;
@@ -3164,6 +3679,7 @@ function triggerGuestDownload(event) {
         b.classList.toggle('active', b.dataset.tpl === liveTemplate.id);
         if (b.dataset.tpl === liveTemplate.id) b.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' });
       });
+      updateThemeUI(false, true);
     }
 
     // ---- Camera control -----------------------------------------------------
@@ -3181,6 +3697,8 @@ function triggerGuestDownload(event) {
       document.getElementById('countdownOverlay').classList.add('hidden');
       preloadBoothBackgrounds();
       ensureBoothFonts();
+      attachSwipe(document.getElementById('livecamStage'), () => stepBoothTheme(1), () => stepBoothTheme(-1));
+      if (boothTheme() === 'cats') boothCatSeed = Math.floor(Math.random() * 1e9);
       buildTemplatePicker();
       selectTemplate(liveTemplate.id);
       updateTimerButton();
