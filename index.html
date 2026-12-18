@@ -700,6 +700,172 @@
     display: none !important;
   }
 
+  /* 📸 LIVE PHOTO BOOTH (template picker + live preview) */
+  #livecamPage {
+    width: 100%;
+    min-height: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    position: relative;
+  }
+
+  .tpl-picker {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    width: 100%;
+    padding: 4px 2px 6px;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+  .tpl-picker::-webkit-scrollbar { display: none; }
+
+  .tpl-chip {
+    flex: 0 0 auto;
+    width: auto;
+    padding: 8px 14px;
+    font-size: 13px;
+    font-weight: 700;
+    border-radius: 20px;
+    background: #ffffff;
+    color: #000000;
+    border: 2px solid #cbd5e0;
+    box-shadow: none;
+    white-space: nowrap;
+    gap: 4px;
+  }
+  .tpl-chip small { font-weight: 500; opacity: 0.6; font-size: 11px; }
+  .tpl-chip.active { background: #000000; color: #ffffff; border-color: #000000; }
+  .tpl-chip.active small { opacity: 0.8; }
+
+  .livecam-stage {
+    position: relative;
+    width: 100%;
+    height: min(58vh, 520px);
+    background: #e2e8f0;
+    border-radius: 16px;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+  }
+
+  #liveCanvas {
+    display: block;
+    max-width: 100%;
+    max-height: 100%;
+    width: auto;
+    height: auto;
+    box-shadow: 0 6px 18px rgba(0,0,0,0.18);
+  }
+
+  #liveVideo {
+    position: absolute;
+    top: 0; left: 0;
+    width: 2px; height: 2px;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .countdown-overlay {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 110px;
+    font-weight: 900;
+    color: #ffffff;
+    text-shadow: 0 4px 24px rgba(0,0,0,0.55);
+    pointer-events: none;
+    z-index: 5;
+  }
+  .countdown-overlay.pop { animation: cdPop 0.9s ease-out; }
+  @keyframes cdPop {
+    0% { transform: scale(1.6); opacity: 0; }
+    25% { transform: scale(1); opacity: 1; }
+    100% { transform: scale(0.85); opacity: 0.85; }
+  }
+
+  .flash-overlay {
+    position: absolute;
+    inset: 0;
+    background: #ffffff;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.35s ease-out;
+    z-index: 6;
+  }
+  .flash-overlay.on { opacity: 1; transition: none; }
+
+  .shot-counter {
+    position: absolute;
+    top: 10px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(0,0,0,0.7);
+    color: #fff;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 5px 12px;
+    border-radius: 20px;
+    z-index: 7;
+  }
+
+  .cam-fallback {
+    position: absolute;
+    inset: 0;
+    background: #f7fafc;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    padding: 24px;
+    text-align: center;
+    z-index: 8;
+  }
+
+  .shutter-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    max-width: 320px;
+    margin: 0 auto;
+  }
+
+  .shutter-btn {
+    width: 76px;
+    height: 76px;
+    border-radius: 50%;
+    background: #ffffff;
+    border: 5px solid #000000;
+    padding: 0;
+    position: relative;
+    box-shadow: 0 6px 16px rgba(0,0,0,0.2);
+  }
+  .shutter-btn::after {
+    content: '';
+    position: absolute;
+    inset: 6px;
+    border-radius: 50%;
+    background: #000000;
+  }
+
+  .round-btn {
+    width: 50px;
+    height: 50px;
+    border-radius: 50%;
+    padding: 0;
+    font-size: 20px;
+    background: #ffffff;
+    color: #000000;
+    border: 2px solid #000000;
+  }
+
   </style>
 </head>
 <body>
@@ -786,14 +952,14 @@
     <div class="screen-center-hub">
       
       <div id="sourceSelection" class="action-container" style="width: 100%; display: flex; flex-direction: column; gap: 12px; margin: 0;">
-        <button onclick="document.getElementById('cameraInput').click()" style="width: 100%;">📸 Snap Live Photo</button>
+        <button onclick="openLiveCamera()" style="width: 100%;">📸 Snap Live Photo</button>
         <button class="menu-btn" onclick="document.getElementById('albumInput').click()" style="width: 100%;">🖼️ Open Photo Album</button>
         <button class="text-link" style="margin-top: 8px; align-self: center;" onclick="navigateTo('welcomePage')">← Back to Menu</button>
       </div>
       
       <div id="photoWorkflow" class="hidden" style="width:100%; display: flex; flex-direction: column; gap: 14px; margin: 0;">
         
-        <div id="photoPreviewHolder" class="preview-frame-holder" onclick="openPreSubmissionPreview('Photo')" style="max-height: 100%; height: 240px; width: 100%; border-radius: 16px; overflow: hidden; position: relative; margin-bottom: 4px; box-shadow: 0 4px 12px rgba(0,0,0,0.08);">
+        <div id="photoPreviewHolder" class="preview-frame-holder" onclick="openPreSubmissionPreview('Photo')" style="flex: 0 0 260px; min-height: 0; max-height: 260px; height: 260px; width: 100%; border-radius: 16px; overflow: hidden; position: relative; margin-bottom: 4px; box-shadow: 0 4px 12px rgba(0,0,0,0.08);">
           <img id="imagePreview" style="width: 100%; height: 100%; object-fit: cover; display: block;">
           <div class="preview-hint-tag" style="position: absolute; bottom: 8px; right: 8px; background: rgba(0,0,0,0.6); color: #fff; padding: 4px 8px; border-radius: 12px; font-size: 11px; backdrop-filter: blur(4px);">🔍 Preview</div>
         </div>
@@ -824,6 +990,37 @@
     </div>
     
     <div id="cameraStatus" class="status"></div>
+  </div>
+
+  <!-- 📸 LIVE PHOTO BOOTH PAGE -->
+  <div id="livecamPage" class="app-screen hidden">
+    <div style="width: 100%;">
+      <h1>Photo Booth</h1>
+      <p style="margin-bottom: 0;">Pick a frame, strike a pose &amp; snap! ✨</p>
+    </div>
+
+    <div id="tplPicker" class="tpl-picker"></div>
+
+    <div id="livecamStage" class="livecam-stage">
+      <canvas id="liveCanvas"></canvas>
+      <video id="liveVideo" autoplay muted playsinline></video>
+      <div id="shotCounter" class="shot-counter hidden"></div>
+      <div id="countdownOverlay" class="countdown-overlay hidden"></div>
+      <div id="flashOverlay" class="flash-overlay"></div>
+      <div id="camFallback" class="cam-fallback hidden">
+        <p id="camFallbackMsg" style="font-weight: 600; color: #1a202c;">We couldn't open the camera here.</p>
+        <button onclick="startLiveStream()" style="max-width: 240px;">🔁 Try Again</button>
+        <button class="menu-btn" onclick="useNativeCameraInstead()" style="max-width: 240px;">📱 Use Phone Camera</button>
+      </div>
+    </div>
+
+    <div class="shutter-row">
+      <button class="round-btn" onclick="exitLiveCamera()" aria-label="Back">✕</button>
+      <button id="shutterBtn" class="shutter-btn" onclick="startCaptureSequence()" aria-label="Take photo"></button>
+      <button id="flipCamBtn" class="round-btn" onclick="flipCamera()" aria-label="Switch camera">🔄</button>
+    </div>
+
+    <button class="text-link" style="align-self: center; font-size: 12px; font-weight: 600;" onclick="useNativeCameraInstead()">Having trouble? Use phone camera instead</button>
   </div>
 
   <div id="videoPage" class="app-screen hidden">
@@ -985,8 +1182,11 @@
     }
 
     function navigateTo(pageId) {
-      const pages = ['welcomePage', 'cameraPage', 'videoPage', 'notePage', 'albumPage'];
-      
+      const pages = ['welcomePage', 'cameraPage', 'livecamPage', 'videoPage', 'notePage', 'albumPage'];
+
+      // 📸 Always release the camera when leaving the photo booth
+      if (pageId !== 'livecamPage' && typeof stopLiveCamera === 'function') stopLiveCamera();
+
       // 1. Hide all pages using your class system
       pages.forEach(p => {
         const el = document.getElementById(p);
@@ -1096,6 +1296,8 @@
   // Global tracker for selected image properties
   let rawSelectedImageSrc = null;
   let currentSelectedFilter = 'none';
+  // Normal photos are shrunk to 1200px; booth templates keep their own full size
+  let rawSelectedMaxSize = 1200;
 
   function resetPhotoWorkflow() {
     document.getElementById('photoWorkflow').classList.add('hidden');
@@ -1105,7 +1307,11 @@
     document.getElementById('photoWishes').value = '';
     document.getElementById('cameraStatus').innerText = '';
     
-    if (document.getElementById('imagePreview')) document.getElementById('imagePreview').style.filter = 'none';
+    if (document.getElementById('imagePreview')) {
+      document.getElementById('imagePreview').style.filter = 'none';
+      document.getElementById('imagePreview').style.objectFit = 'cover';
+    }
+    rawSelectedMaxSize = 1200;
     
     document.querySelectorAll('.filter-btn').forEach(btn => btn.classList.remove('active'));
     const fallbackBtn = document.querySelector(".filter-btn[data-filter='none']");
@@ -1199,7 +1405,7 @@
       const canvas = document.createElement('canvas');
       let width = img.width;
       let height = img.height;
-      const MAX_SIZE = 1200;
+      const MAX_SIZE = rawSelectedMaxSize;
 
       if (width > height && width > MAX_SIZE) { height *= MAX_SIZE / width; width = MAX_SIZE; }
       else if (height > MAX_SIZE) { width *= MAX_SIZE / height; height = MAX_SIZE; }
@@ -1998,8 +2204,11 @@ function triggerGuestDownload(event) {
           img.crossOrigin = "anonymous"; 
           img.src = item.cachedBlobUrl;
           img.onload = function() {
-            // Draw guest photo base asset smoothly scaled into the polaroid boundaries
-            drawMediaToCanvas(ctx, img, 50, 50, cardWidth - 100, 660);
+            // Draw guest photo base asset smoothly scaled into the polaroid boundaries.
+            // Photo-booth strips/grids are much taller or wider, so fit them whole instead of cropping.
+            const imgRatio = img.naturalWidth / img.naturalHeight;
+            const fitMode = (imgRatio < 0.8 || imgRatio > 1.6) ? 'contain' : 'cover';
+            drawMediaToCanvas(ctx, img, 50, 50, cardWidth - 100, 660, fitMode);
             
             // Finalize and trigger the JPEG generation instantly
             finalizeAndDownloadCard(false);
@@ -2045,7 +2254,7 @@ function triggerGuestDownload(event) {
       context.fillText(currentLine, x, currentY);
     }
 
-    function drawMediaToCanvas(context, mediaEl, x, y, width, height) {
+    function drawMediaToCanvas(context, mediaEl, x, y, width, height, fit) {
       context.save();
       context.beginPath();
       context.rect(x, y, width, height);
@@ -2053,7 +2262,17 @@ function triggerGuestDownload(event) {
 
       const mediaWidth = mediaEl.videoWidth || mediaEl.naturalWidth || mediaEl.width;
       const mediaHeight = mediaEl.videoHeight || mediaEl.naturalHeight || mediaEl.height;
-      
+
+      if (fit === 'contain') {
+        const s = Math.min(width / mediaWidth, height / mediaHeight);
+        const rw = mediaWidth * s, rh = mediaHeight * s;
+        context.fillStyle = "#f7fafc";
+        context.fillRect(x, y, width, height);
+        context.drawImage(mediaEl, x + (width - rw) / 2, y + (height - rh) / 2, rw, rh);
+        context.restore();
+        return;
+      }
+
       const aspectImg = mediaWidth / mediaHeight;
       const aspectBox = width / height;
       
@@ -2172,6 +2391,621 @@ function triggerGuestDownload(event) {
     function isPastDeadline() {
       const now = new Date();
       return now >= DUE_DATE;
+    }
+
+
+    // =====================================================================
+    // 📸 LIVE PHOTO BOOTH — template picker, live preview, countdown capture
+    // =====================================================================
+
+    // ✏️ Text printed on the frames
+    const BOOTH_NAMES = "Akmal & Musfirah";
+    const BOOTH_HASHTAG = "#MALamarFIRA";
+    const BOOTH_DATE = "";            // e.g. "01 . 06 . 2027" — leave "" to hide
+
+    // 🖼️ OPTIONAL: your own designed background PNG for the kampung frames.
+    // Put the file in the SAME GitHub Pages folder as index.html (e.g. "kampung-strip.png").
+    // A file from another site (like Google Drive) will block the photo from saving.
+    // If left "" or it fails to load, a drawn kampung scene is used instead.
+    const KAMPUNG_STRIP_BG = "";      // 600 x 1800 px works best
+    const KAMPUNG_GRID_BG  = "";      // 1080 x 1350 px works best
+
+    const LIVE_PREVIEW_SCALE = 0.5;   // live preview draws at half size to stay smooth on phones
+    const COUNTDOWN_SECONDS = 3;
+
+    // ---- Templates (add more by copying one of these) -------------------
+    const PHOTO_TEMPLATES = [
+      {
+        id: 'polaroid', label: '📷 Polaroid', width: 1000, height: 1220,
+        slots: [{ x: 60, y: 60, w: 880, h: 880 }],
+        background(ctx, t) {
+          ctx.fillStyle = '#fffdf8';
+          ctx.fillRect(0, 0, t.width, t.height);
+        },
+        foreground(ctx, t) {
+          boothText(ctx, BOOTH_NAMES, t.width / 2, 1052, '84px "Great Vibes", cursive', '#1a202c');
+          boothText(ctx, boothSubline(), t.width / 2, 1140, '600 26px Montserrat, sans-serif', '#718096');
+        }
+      },
+      {
+        id: 'strip', label: '🌴 1x3 Kampung', width: 600, height: 1800,
+        bgImage: KAMPUNG_STRIP_BG, slotBorder: { size: 10, color: '#ffffff' },
+        slots: [
+          { x: 40, y: 50,  w: 520, h: 430 },
+          { x: 40, y: 510, w: 520, h: 430 },
+          { x: 40, y: 970, w: 520, h: 430 }
+        ],
+        background(ctx, t) {
+          if (!drawBoothBgImage(ctx, t)) drawKampungScene(ctx, t.width, t.height, 1740, 200, 250);
+        },
+        foreground(ctx, t) {
+          boothText(ctx, BOOTH_NAMES, t.width / 2, 1452, '70px "Great Vibes", cursive', '#4a2c14', true);
+          boothText(ctx, boothSubline(), t.width / 2, 1505, '700 22px Montserrat, sans-serif', '#6b3e1f', true);
+        }
+      },
+      {
+        id: 'grid', label: '🏡 2x2 Kampung', width: 1080, height: 1350,
+        bgImage: KAMPUNG_GRID_BG, slotBorder: { size: 12, color: '#ffffff' },
+        slots: [
+          { x: 60,  y: 40,  w: 460, h: 460 },
+          { x: 560, y: 40,  w: 460, h: 460 },
+          { x: 60,  y: 520, w: 460, h: 460 },
+          { x: 560, y: 520, w: 460, h: 460 }
+        ],
+        background(ctx, t) {
+          if (!drawBoothBgImage(ctx, t)) drawKampungScene(ctx, t.width, t.height, 1300, 180, 250);
+        },
+        foreground(ctx, t) {
+          boothText(ctx, BOOTH_NAMES, t.width / 2, 1040, '86px "Great Vibes", cursive', '#4a2c14', true);
+          boothText(ctx, boothSubline(), t.width / 2, 1098, '700 28px Montserrat, sans-serif', '#6b3e1f', true);
+        }
+      },
+      {
+        id: 'simple', label: '✨ Simple', width: 1080, height: 1350,
+        slots: [{ x: 0, y: 0, w: 1080, h: 1350 }],
+        background() {},
+        foreground(ctx, t) {
+          const g = ctx.createLinearGradient(0, t.height - 260, 0, t.height);
+          g.addColorStop(0, 'rgba(0,0,0,0)');
+          g.addColorStop(1, 'rgba(0,0,0,0.6)');
+          ctx.fillStyle = g;
+          ctx.fillRect(0, t.height - 260, t.width, 260);
+          boothText(ctx, BOOTH_NAMES, t.width / 2, t.height - 115, '76px "Great Vibes", cursive', '#ffffff');
+          boothText(ctx, boothSubline(), t.width / 2, t.height - 52, '600 26px Montserrat, sans-serif', 'rgba(255,255,255,0.85)');
+        }
+      }
+    ];
+
+    // ---- Booth state -----------------------------------------------------
+    let liveStream = null;
+    let liveFacing = 'user';            // 'user' = selfie cam, 'environment' = back cam
+    let liveTemplate = PHOTO_TEMPLATES[0];
+    let liveShots = [];                 // captured slot canvases
+    let liveBusy = false;               // true while the countdown sequence runs
+    let liveRAF = null;
+    const boothBgCache = {};            // url -> loaded Image (or false if failed)
+
+    // ---- Small helpers ---------------------------------------------------
+    function boothSubline() {
+      return [BOOTH_DATE, BOOTH_HASHTAG].filter(Boolean).join('   •   ');
+    }
+
+    function boothText(ctx, text, x, y, font, color, glow) {
+      if (!text) return;
+      ctx.save();
+      ctx.font = font;
+      ctx.fillStyle = color;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      if (glow) { ctx.shadowColor = 'rgba(255,255,255,0.85)'; ctx.shadowBlur = 10; }
+      ctx.fillText(text, x, y);
+      ctx.restore();
+    }
+
+    function boothWait(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+    function ensureBoothFonts() {
+      if (!document.fonts || !document.fonts.load) return Promise.resolve();
+      return Promise.all([
+        document.fonts.load('80px "Great Vibes"'),
+        document.fonts.load('700 26px Montserrat'),
+        document.fonts.load('600 26px Montserrat')
+      ]).catch(() => {});
+    }
+
+    function preloadBoothBackgrounds() {
+      PHOTO_TEMPLATES.forEach(t => {
+        if (!t.bgImage || t.bgImage in boothBgCache) return;
+        const img = new Image();
+        boothBgCache[t.bgImage] = false;
+        img.onload = () => { boothBgCache[t.bgImage] = img; };
+        img.onerror = () => { console.warn('Booth background failed to load:', t.bgImage); };
+        img.src = t.bgImage;
+      });
+    }
+
+    function drawBoothBgImage(ctx, t) {
+      const img = t.bgImage && boothBgCache[t.bgImage];
+      if (!img) return false;
+      drawSourceCover(ctx, img, 0, 0, t.width, t.height, false);
+      return true;
+    }
+
+    // Draws video/image into a box, cropping to fill (like object-fit: cover)
+    function drawSourceCover(ctx, src, x, y, w, h, mirror) {
+      const sw = src.videoWidth || src.naturalWidth || src.width;
+      const sh = src.videoHeight || src.naturalHeight || src.height;
+      if (!sw || !sh) {
+        ctx.fillStyle = '#1a202c';
+        ctx.fillRect(x, y, w, h);
+        return;
+      }
+      const scale = Math.max(w / sw, h / sh);
+      const cw = w / scale, ch = h / scale;
+      const sx = (sw - cw) / 2, sy = (sh - ch) / 2;
+      ctx.save();
+      ctx.beginPath();
+      ctx.rect(x, y, w, h);
+      ctx.clip();
+      if (mirror) {
+        ctx.translate(x + w, y);
+        ctx.scale(-1, 1);
+        ctx.drawImage(src, sx, sy, cw, ch, 0, 0, w, h);
+      } else {
+        ctx.drawImage(src, sx, sy, cw, ch, x, y, w, h);
+      }
+      ctx.restore();
+    }
+
+    // ---- Drawn kampung scene (used when no background PNG is set) --------
+    function drawKampungScene(ctx, w, h, groundY, houseW, treeH) {
+      const s = w / 600;
+
+      // Sunset sky
+      const sky = ctx.createLinearGradient(0, 0, 0, groundY);
+      sky.addColorStop(0, '#ffe8c7');
+      sky.addColorStop(0.6, '#ffc99a');
+      sky.addColorStop(1, '#f6a26f');
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, w, h);
+
+      // Sun
+      ctx.fillStyle = 'rgba(255, 244, 214, 0.9)';
+      ctx.beginPath();
+      ctx.arc(w * 0.78, groundY - 120 * s, 46 * s, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Far hills
+      ctx.fillStyle = '#8fb87a';
+      ctx.beginPath();
+      ctx.moveTo(0, groundY);
+      ctx.bezierCurveTo(w * 0.2, groundY - 90 * s, w * 0.4, groundY - 30 * s, w * 0.55, groundY - 60 * s);
+      ctx.bezierCurveTo(w * 0.72, groundY - 95 * s, w * 0.88, groundY - 40 * s, w, groundY - 70 * s);
+      ctx.lineTo(w, groundY);
+      ctx.closePath();
+      ctx.fill();
+
+      // Padi field
+      ctx.fillStyle = '#5f9e3f';
+      ctx.fillRect(0, groundY, w, h - groundY);
+      ctx.strokeStyle = 'rgba(214, 232, 120, 0.55)';
+      ctx.lineWidth = 3 * s;
+      for (let yy = groundY + 10 * s; yy < h; yy += 14 * s) {
+        ctx.beginPath();
+        ctx.moveTo(0, yy);
+        ctx.lineTo(w, yy);
+        ctx.stroke();
+      }
+
+      // Rumah kampung in the middle
+      drawRumahKampung(ctx, w / 2, groundY, houseW, s);
+
+      // Coconut trees framing both sides
+      drawCoconutTree(ctx, w * 0.12, groundY + 6 * s, treeH, -28 * s, s);
+      drawCoconutTree(ctx, w * 0.88, groundY + 6 * s, treeH * 0.92, 30 * s, s);
+
+    }
+
+    function drawRumahKampung(ctx, cx, groundY, hw, s) {
+      const bodyW = hw, bodyH = hw * 0.45, stiltH = hw * 0.22, roofH = hw * 0.35;
+      const bodyX = cx - bodyW / 2, bodyY = groundY - stiltH - bodyH;
+
+      // Stilts
+      ctx.fillStyle = '#5b3a1e';
+      for (let i = 0; i < 5; i++) {
+        ctx.fillRect(bodyX + 6 * s + i * (bodyW - 18 * s) / 4, bodyY + bodyH, 6 * s, stiltH);
+      }
+
+      // Wooden walls + planks
+      ctx.fillStyle = '#b9824f';
+      ctx.fillRect(bodyX, bodyY, bodyW, bodyH);
+      ctx.strokeStyle = 'rgba(91, 58, 30, 0.45)';
+      ctx.lineWidth = 1.5 * s;
+      for (let px = bodyX + 10 * s; px < bodyX + bodyW; px += 10 * s) {
+        ctx.beginPath();
+        ctx.moveTo(px, bodyY);
+        ctx.lineTo(px, bodyY + bodyH);
+        ctx.stroke();
+      }
+
+      // Windows (two shutters + door)
+      ctx.fillStyle = '#4a2c14';
+      const winW = bodyW * 0.16, winH = bodyH * 0.5, winY = bodyY + bodyH * 0.22;
+      ctx.fillRect(bodyX + bodyW * 0.1, winY, winW, winH);
+      ctx.fillRect(bodyX + bodyW * 0.74, winY, winW, winH);
+      ctx.fillStyle = '#ffd38a';
+      ctx.fillRect(bodyX + bodyW * 0.1 + 3 * s, winY + 3 * s, winW - 6 * s, winH - 6 * s);
+      ctx.fillRect(bodyX + bodyW * 0.74 + 3 * s, winY + 3 * s, winW - 6 * s, winH - 6 * s);
+      ctx.fillStyle = '#4a2c14';
+      ctx.fillRect(cx - bodyW * 0.08, bodyY + bodyH * 0.2, bodyW * 0.16, bodyH * 0.8);
+
+      // Stairs
+      ctx.strokeStyle = '#5b3a1e';
+      ctx.lineWidth = 3 * s;
+      for (let i = 1; i <= 3; i++) {
+        const sy = bodyY + bodyH + (stiltH / 4) * i;
+        ctx.beginPath();
+        ctx.moveTo(cx - bodyW * 0.1, sy);
+        ctx.lineTo(cx + bodyW * 0.1, sy);
+        ctx.stroke();
+      }
+
+      // Pitched roof with overhang
+      const over = hw * 0.12;
+      ctx.fillStyle = '#7a2e1b';
+      ctx.beginPath();
+      ctx.moveTo(bodyX - over, bodyY + 4 * s);
+      ctx.lineTo(cx, bodyY - roofH);
+      ctx.lineTo(bodyX + bodyW + over, bodyY + 4 * s);
+      ctx.closePath();
+      ctx.fill();
+
+      // Gable decoration (tebar layar)
+      ctx.fillStyle = '#e6b57e';
+      ctx.beginPath();
+      ctx.moveTo(cx - roofH * 0.55, bodyY - 2 * s);
+      ctx.lineTo(cx, bodyY - roofH * 0.8);
+      ctx.lineTo(cx + roofH * 0.55, bodyY - 2 * s);
+      ctx.closePath();
+      ctx.fill();
+      ctx.strokeStyle = '#7a2e1b';
+      ctx.lineWidth = 1.5 * s;
+      for (let i = 1; i < 4; i++) {
+        ctx.beginPath();
+        ctx.moveTo(cx, bodyY - roofH * 0.8);
+        ctx.lineTo(cx - roofH * 0.55 + i * roofH * 0.275, bodyY - 2 * s);
+        ctx.stroke();
+      }
+    }
+
+    function drawCoconutTree(ctx, baseX, baseY, height, lean, s) {
+      const topX = baseX + lean, topY = baseY - height;
+      ctx.save();
+      ctx.lineCap = 'round';
+
+      // Trunk
+      ctx.strokeStyle = '#7a5230';
+      ctx.lineWidth = 12 * s;
+      ctx.beginPath();
+      ctx.moveTo(baseX, baseY);
+      ctx.quadraticCurveTo(baseX - lean * 0.3, baseY - height * 0.55, topX, topY);
+      ctx.stroke();
+
+      // Fronds
+      const angles = [-170, -140, -112, -85, -58, -30, -5, 165];
+      angles.forEach(deg => {
+        const a = deg * Math.PI / 180;
+        const L = 95 * s;
+        const tipX = topX + Math.cos(a) * L;
+        const tipY = topY + Math.sin(a) * L + L * 0.45;
+        const midX = topX + Math.cos(a) * L * 0.5;
+        const midY = topY + Math.sin(a) * L * 0.5 - 6 * s;
+        const nx = -Math.sin(a) * 9 * s, ny = Math.cos(a) * 9 * s;
+        ctx.fillStyle = '#2f7d32';
+        ctx.beginPath();
+        ctx.moveTo(topX, topY);
+        ctx.quadraticCurveTo(midX + nx, midY + ny, tipX, tipY);
+        ctx.quadraticCurveTo(midX - nx, midY - ny, topX, topY);
+        ctx.fill();
+        ctx.strokeStyle = '#1f5e23';
+        ctx.lineWidth = 1.5 * s;
+        ctx.beginPath();
+        ctx.moveTo(topX, topY);
+        ctx.quadraticCurveTo(midX, midY, tipX, tipY);
+        ctx.stroke();
+      });
+
+      // Coconuts
+      ctx.fillStyle = '#6b4423';
+      [[-6, 8], [6, 9], [0, 15]].forEach(([dx, dy]) => {
+        ctx.beginPath();
+        ctx.arc(topX + dx * s, topY + dy * s, 6 * s, 0, Math.PI * 2);
+        ctx.fill();
+      });
+      ctx.restore();
+    }
+
+    // ---- Compose one frame of a template ----------------------------------
+    // sources[i] = { kind: 'shot', el } | { kind: 'live' } | { kind: 'pending' }
+    function renderTemplate(ctx, tpl, scale, sources) {
+      const video = document.getElementById('liveVideo');
+      const mirror = liveFacing === 'user';
+      ctx.save();
+      ctx.setTransform(scale, 0, 0, scale, 0, 0);
+      ctx.clearRect(0, 0, tpl.width, tpl.height);
+      tpl.background(ctx, tpl);
+
+      tpl.slots.forEach((slot, i) => {
+        if (tpl.slotBorder) {
+          const b = tpl.slotBorder.size;
+          ctx.fillStyle = tpl.slotBorder.color;
+          ctx.fillRect(slot.x - b, slot.y - b, slot.w + b * 2, slot.h + b * 2);
+        }
+        const src = sources[i] || { kind: 'live' };
+        if (src.kind === 'shot') {
+          drawSourceCover(ctx, src.el, slot.x, slot.y, slot.w, slot.h, false);
+        } else {
+          drawSourceCover(ctx, video, slot.x, slot.y, slot.w, slot.h, mirror);
+          if (src.kind === 'pending') {
+            ctx.fillStyle = 'rgba(0,0,0,0.55)';
+            ctx.fillRect(slot.x, slot.y, slot.w, slot.h);
+            boothText(ctx, String(i + 1), slot.x + slot.w / 2, slot.y + slot.h / 2,
+                      `900 ${Math.round(slot.h * 0.3)}px -apple-system, sans-serif`, 'rgba(255,255,255,0.8)');
+          }
+        }
+      });
+
+      if (tpl.foreground) tpl.foreground(ctx, tpl);
+      ctx.restore();
+    }
+
+    function buildLiveSources() {
+      return liveTemplate.slots.map((_, i) => {
+        if (!liveBusy) return { kind: 'live' };                 // choosing a frame: show yourself in every slot
+        if (i < liveShots.length) return { kind: 'shot', el: liveShots[i] };
+        if (i === liveShots.length) return { kind: 'live' };    // the slot being shot now
+        return { kind: 'pending' };
+      });
+    }
+
+    function liveRenderLoop() {
+      const page = document.getElementById('livecamPage');
+      if (!page || page.classList.contains('hidden')) { liveRAF = null; return; }
+      const canvas = document.getElementById('liveCanvas');
+      renderTemplate(canvas.getContext('2d'), liveTemplate, LIVE_PREVIEW_SCALE, buildLiveSources());
+      liveRAF = requestAnimationFrame(liveRenderLoop);
+    }
+
+    // ---- Template picker ---------------------------------------------------
+    function buildTemplatePicker() {
+      const picker = document.getElementById('tplPicker');
+      picker.innerHTML = '';
+      PHOTO_TEMPLATES.forEach(t => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'tpl-chip' + (t.id === liveTemplate.id ? ' active' : '');
+        btn.dataset.tpl = t.id;
+        const n = t.slots.length;
+        btn.innerHTML = `${t.label}${n > 1 ? ` <small>(${n} shots)</small>` : ''}`;
+        btn.onclick = () => selectTemplate(t.id);
+        picker.appendChild(btn);
+      });
+    }
+
+    function selectTemplate(id) {
+      if (liveBusy) return;
+      liveTemplate = PHOTO_TEMPLATES.find(t => t.id === id) || PHOTO_TEMPLATES[0];
+      liveShots = [];
+      const canvas = document.getElementById('liveCanvas');
+      canvas.width = Math.round(liveTemplate.width * LIVE_PREVIEW_SCALE);
+      canvas.height = Math.round(liveTemplate.height * LIVE_PREVIEW_SCALE);
+      document.querySelectorAll('#tplPicker .tpl-chip').forEach(b => {
+        b.classList.toggle('active', b.dataset.tpl === liveTemplate.id);
+        if (b.dataset.tpl === liveTemplate.id) b.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' });
+      });
+    }
+
+    // ---- Camera control -----------------------------------------------------
+    function openLiveCamera() {
+      // Older or in-app browsers without camera access → use the phone's camera app
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        useNativeCameraInstead();
+        return;
+      }
+      navigateTo('livecamPage');
+      liveBusy = false;
+      liveShots = [];
+      setLiveControlsDisabled(false);
+      document.getElementById('shotCounter').classList.add('hidden');
+      document.getElementById('countdownOverlay').classList.add('hidden');
+      preloadBoothBackgrounds();
+      ensureBoothFonts();
+      buildTemplatePicker();
+      selectTemplate(liveTemplate.id);
+      startLiveStream();
+      if (!liveRAF) liveRAF = requestAnimationFrame(liveRenderLoop);
+    }
+
+    async function startLiveStream() {
+      const video = document.getElementById('liveVideo');
+      const fallback = document.getElementById('camFallback');
+      stopLiveTracks();
+      try {
+        liveStream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: liveFacing, width: { ideal: 1280 }, height: { ideal: 1280 } },
+          audio: false
+        });
+        video.srcObject = liveStream;
+        await video.play().catch(() => {});
+        fallback.classList.add('hidden');
+      } catch (err) {
+        console.error('Live camera error:', err);
+        const msg = document.getElementById('camFallbackMsg');
+        msg.innerText = (err && err.name === 'NotAllowedError')
+          ? "Camera permission was blocked. Allow camera access in your browser settings, or use your phone's camera instead."
+          : "We couldn't open the camera in this browser. Try opening the link in Safari or Chrome, or use your phone's camera instead.";
+        fallback.classList.remove('hidden');
+      }
+    }
+
+    function stopLiveTracks() {
+      if (liveStream) {
+        liveStream.getTracks().forEach(t => t.stop());
+        liveStream = null;
+      }
+      const video = document.getElementById('liveVideo');
+      if (video) video.srcObject = null;
+    }
+
+    function stopLiveCamera() {
+      stopLiveTracks();
+      if (liveRAF) { cancelAnimationFrame(liveRAF); liveRAF = null; }
+    }
+
+    function flipCamera() {
+      if (liveBusy) return;
+      liveFacing = liveFacing === 'user' ? 'environment' : 'user';
+      startLiveStream();
+    }
+
+    function exitLiveCamera() {
+      liveBusy = false;
+      navigateTo('cameraPage');   // also stops the camera
+    }
+
+    function useNativeCameraInstead() {
+      liveBusy = false;
+      navigateTo('cameraPage');
+      resetPhotoWorkflow();
+      document.getElementById('cameraInput').click();
+    }
+
+    // Release the camera if the guest switches apps; reopen when they come back
+    document.addEventListener('visibilitychange', () => {
+      const page = document.getElementById('livecamPage');
+      if (!page || page.classList.contains('hidden')) return;
+      if (document.hidden) {
+        liveBusy = false;
+        stopLiveTracks();
+      } else {
+        setLiveControlsDisabled(false);
+        document.getElementById('shotCounter').classList.add('hidden');
+        document.getElementById('countdownOverlay').classList.add('hidden');
+        liveShots = [];
+        startLiveStream();
+        if (!liveRAF) liveRAF = requestAnimationFrame(liveRenderLoop);
+      }
+    });
+
+    function setLiveControlsDisabled(disabled) {
+      document.getElementById('shutterBtn').disabled = disabled;
+      document.getElementById('flipCamBtn').disabled = disabled;
+      document.querySelectorAll('#tplPicker .tpl-chip').forEach(b => b.disabled = disabled);
+    }
+
+    // ---- Countdown + capture ----------------------------------------------
+    function runBoothCountdown(seconds) {
+      return new Promise(resolve => {
+        const el = document.getElementById('countdownOverlay');
+        let c = seconds;
+        const show = () => {
+          el.textContent = c;
+          el.classList.remove('pop');
+          void el.offsetWidth;          // restart the pop animation
+          el.classList.add('pop');
+        };
+        el.classList.remove('hidden');
+        show();
+        const timer = setInterval(() => {
+          c--;
+          if (!liveBusy) { clearInterval(timer); el.classList.add('hidden'); resolve(false); return; }
+          if (c <= 0) { clearInterval(timer); el.classList.add('hidden'); resolve(true); }
+          else show();
+        }, 1000);
+      });
+    }
+
+    function boothFlash() {
+      const f = document.getElementById('flashOverlay');
+      f.classList.add('on');
+      setTimeout(() => f.classList.remove('on'), 60);
+    }
+
+    function grabSlotFrame(slot) {
+      const video = document.getElementById('liveVideo');
+      const c = document.createElement('canvas');
+      c.width = slot.w;
+      c.height = slot.h;
+      drawSourceCover(c.getContext('2d'), video, 0, 0, slot.w, slot.h, liveFacing === 'user');
+      return c;
+    }
+
+    async function startCaptureSequence() {
+      const video = document.getElementById('liveVideo');
+      if (liveBusy || !liveStream || !video.videoWidth) return;
+
+      const tpl = liveTemplate;
+      const total = tpl.slots.length;
+      const counter = document.getElementById('shotCounter');
+
+      liveBusy = true;
+      liveShots = [];
+      setLiveControlsDisabled(true);
+
+      for (let i = 0; i < total; i++) {
+        if (total > 1) {
+          counter.textContent = `Shot ${i + 1} of ${total}`;
+          counter.classList.remove('hidden');
+        }
+        const ok = await runBoothCountdown(COUNTDOWN_SECONDS);
+        if (!ok || !liveBusy) return;          // guest left the page mid-sequence
+        liveShots.push(grabSlotFrame(tpl.slots[i]));
+        boothFlash();
+        await boothWait(i < total - 1 ? 800 : 500);
+      }
+
+      counter.classList.add('hidden');
+      await finalizeLiveCapture(tpl);
+    }
+
+    async function finalizeLiveCapture(tpl) {
+      await ensureBoothFonts();
+
+      const out = document.createElement('canvas');
+      out.width = tpl.width;
+      out.height = tpl.height;
+      renderTemplate(out.getContext('2d'), tpl, 1, liveShots.map(el => ({ kind: 'shot', el })));
+
+      let dataUrl;
+      try {
+        dataUrl = out.toDataURL('image/jpeg', 0.92);
+      } catch (e) {
+        // Happens if a background PNG is hosted on another website
+        alert("This frame's background couldn't be used. Please try another frame.");
+        liveBusy = false;
+        liveShots = [];
+        setLiveControlsDisabled(false);
+        return;
+      }
+
+      liveBusy = false;
+      liveShots = [];
+
+      // Hand the finished photo to the normal filter + wishes + share flow
+      navigateTo('cameraPage');
+      resetPhotoWorkflow();
+      rawSelectedMaxSize = Math.max(tpl.width, tpl.height);
+      rawSelectedImageSrc = dataUrl;
+      currentSelectedFilter = 'none';
+      renderFilteredBase64();
+
+      const preview = document.getElementById('imagePreview');
+      if (preview) preview.style.objectFit = 'contain';
+      const carousel = document.getElementById('filterCarousel');
+      if (carousel) setTimeout(() => carousel.scrollTo({ left: 0, behavior: 'smooth' }), 100);
+
+      document.getElementById('sourceSelection').style.display = 'none';
+      document.getElementById('photoWorkflow').classList.remove('hidden');
     }
   </script>
 
