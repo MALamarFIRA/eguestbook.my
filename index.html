@@ -1425,6 +1425,60 @@
     let currentModalIndex = null;
 
     // High-Performance Utility to bypass Android/Chrome Base64 memory pipeline locks
+    // ---- 📲 SAVE TO PHONE (Photos app via the share sheet) -------------------
+    function dataUrlToBlob(dataUrl) {
+      const comma = dataUrl.indexOf(',');
+      const mime = (dataUrl.substring(5, comma).split(';')[0]) || 'application/octet-stream';
+      const bin = atob(dataUrl.substring(comma + 1));
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      return new Blob([bytes], { type: mime });
+    }
+
+    function isTouchPhone() {
+      return window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+    }
+
+    function saveButtonLabel() {
+      return isTouchPhone() ? "📲 Save to Photos" : "📥 Download";
+    }
+
+    // On phones: opens the share sheet → "Save Image"/"Save Video" (iPhone) or Photos/Gallery (Android).
+    // Must be called straight from the tap. Falls back to a normal download if sharing isn't available.
+    function saveFileToPhone(blob, filename) {
+      const type = (blob.type || '').split(';')[0];
+      let file = null;
+      try { file = new File([blob], filename, { type }); } catch (e) {}
+
+      if (file && isTouchPhone() && navigator.canShare && navigator.canShare({ files: [file] })) {
+        return navigator.share({ files: [file] })
+          .then(() => 'shared')
+          .catch(err => {
+            if (err && err.name === 'AbortError') return 'cancelled';   // guest closed the sheet
+            plainDownload(blob, filename);
+            return 'downloaded';
+          });
+      }
+      plainDownload(blob, filename);
+      return Promise.resolve('downloaded');
+    }
+
+    function plainDownload(blob, filename) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 5000);
+    }
+
+    function finishSaveButton(dlBtn, originalText, outcome) {
+      dlBtn.innerText = outcome === 'cancelled' ? originalText : "✅ Saved!";
+      setTimeout(() => { dlBtn.innerText = originalText; dlBtn.disabled = false; }, outcome === 'cancelled' ? 0 : 1200);
+    }
+
     function base64ToBlobUrl(base64Data) {
       if (!base64Data || !base64Data.startsWith('data:')) return base64Data;
       try {
@@ -2134,7 +2188,9 @@
                   .then(result => {
                     const videoEl = document.getElementById(uniqueVidId);
                     if (!result.success || !videoEl) return;
-                    const realBlobUrl = base64ToBlobUrl(result.dataUrl);
+                    const videoBlobObj = dataUrlToBlob(result.dataUrl);
+                    loadedItemsCache[index].cachedBlob = videoBlobObj;
+                    const realBlobUrl = URL.createObjectURL(videoBlobObj);
                     loadedItemsCache[index].cachedBlobUrl = realBlobUrl;
 
                     videoEl.addEventListener('loadedmetadata', function() {
@@ -2188,7 +2244,7 @@
       const dlBtn = document.getElementById('modalDownloadBtn');
       if (dlBtn) {
         dlBtn.style.display = 'block'; 
-        dlBtn.innerText = "📥 Download"; 
+        dlBtn.innerText = saveButtonLabel(); 
         dlBtn.disabled = false; 
         dlBtn.style.zIndex = "1050"; 
       } 
@@ -2230,7 +2286,9 @@
             .then(res => res.json())
             .then(function(result) {
               if (result.success) {
-                let realBlobUrl = base64ToBlobUrl(result.dataUrl);
+                const videoBlobObj = dataUrlToBlob(result.dataUrl);
+                    loadedItemsCache[index].cachedBlob = videoBlobObj;
+                    const realBlobUrl = URL.createObjectURL(videoBlobObj);
                 loadedItemsCache[index].cachedBlobUrl = realBlobUrl;
 
                 mediaWindow.innerHTML = `
@@ -2299,138 +2357,22 @@ function triggerGuestDownload(event) {
       const guestName = item.name || "Anonymous Guest";
       const guestWishes = item.content ? `"${item.content}"` : `"Congratulations on Your Wedding 🎉"`;
 
+      const safeName = guestName.replace(/[^a-z0-9]/gi, '_');
+
       // =================================================================
-      // MODE A: DYNAMIC REAL-TIME VIDEO GENERATION (FOR VIDEOS)
+      // MODE A: VIDEOS — save the original clip as-is
       // =================================================================
       if (item.type === "Video Note") {
-        dlBtn.innerText = "⏳ Preparing Video...";
-        
-        const videoEl = document.getElementById('modalActualVideo');
-        if (!videoEl || videoEl.readyState < 2) {
-          alert("Video element is still buffering. Please wait a moment and try again.");
-          dlBtn.innerText = originalText;
+        if (!item.cachedBlob) {
+          alert("This video is still loading. Please wait a moment and try again.");
           dlBtn.disabled = false;
           return;
         }
-
-        try {
-          const canvas = document.createElement('canvas');
-          const width = videoEl.videoWidth || 640;
-          const height = videoEl.videoHeight || 480;
-          canvas.width = width;
-          canvas.height = height;
-          const ctx = canvas.getContext('2d');
-
-          const canvasStream = canvas.captureStream(30);
-          const finalStream = new MediaStream();
-          finalStream.addTrack(canvasStream.getVideoTracks()[0]);
-
-          try {
-            const nativeStream = videoEl.captureStream ? videoEl.captureStream() : videoEl.mozCaptureStream();
-            if (nativeStream && nativeStream.getAudioTracks().length > 0) {
-              finalStream.addTrack(nativeStream.getAudioTracks()[0]);
-            }
-          } catch (audioErr) {
-            console.warn("Audio Context sandbox restriction encountered:", audioErr);
-          }
-
-          videoEl.currentTime = 0;
-
-          // Target H.264/AVC inside MP4 wrapper if supported by hardware browser profiles, else adapt securely
-          let options = { mimeType: 'video/mp4;codecs=avc1,mp4a.40.2' };
-          if (!MediaRecorder.isTypeSupported(options.mimeType)) options = { mimeType: 'video/webm;codecs=vp9,opus' };
-          if (!MediaRecorder.isTypeSupported(options.mimeType)) options = { mimeType: 'video/webm' };
-
-          const recorder = new MediaRecorder(finalStream, options);
-          const chunks = [];
-          recorder.ondataavailable = (e) => { if (e.data && e.data.size > 0) chunks.push(e.data); };
-
-          recorder.onstop = () => {
-            // CRITICAL UPGRADE: Packages the buffer safely as an MP4 element container for seamless camera-roll handling
-            const videoBlob = new Blob(chunks, { type: 'video/mp4' });
-            const downloadUrl = URL.createObjectURL(videoBlob);
-            
-            const trigger = document.createElement('a');
-            trigger.href = downloadUrl;
-            // Explicitly saves the tracking extension structure down as .mp4
-            trigger.download = `WeddingKeepsake_${guestName.replace(/[^a-z0-9]/gi, '_')}.mp4`;
-            document.body.appendChild(trigger);
-            trigger.click();
-            
-            document.body.removeChild(trigger);
-            URL.revokeObjectURL(downloadUrl);
-            
-            dlBtn.innerText = "✅ Saved!";
-            setTimeout(() => { dlBtn.innerText = originalText; dlBtn.disabled = false; }, 1200);
-          };
-
-          recorder.start();
-          videoEl.play().catch(e => console.log("Playback restart bypass tracker logic"));
-
-          function processVideoFrame() {
-            if (videoEl.paused || videoEl.ended) {
-              if (recorder.state === "recording") recorder.stop();
-              return;
-            }
-
-            ctx.drawImage(videoEl, 0, 0, width, height);
-
-            const trayHeight = height * 0.24; 
-            ctx.fillStyle = "rgba(0, 0, 0, 0.65)";
-            ctx.fillRect(0, height - trayHeight, width, trayHeight);
-
-            ctx.fillStyle = "#ffffff";
-            ctx.font = `bold ${Math.max(16, Math.floor(height * 0.045))}px -apple-system, BlinkMacSystemFont, sans-serif`;
-            ctx.textAlign = "center";
-            ctx.fillText(guestName, width / 2, height - trayHeight + Math.floor(height * 0.05));
-
-            ctx.fillStyle = "#e2e8f0";
-            ctx.font = `italic ${Math.max(12, Math.floor(height * 0.033))}px -apple-system, BlinkMacSystemFont, sans-serif`;
-            
-            const txtWords = guestWishes.split(' ');
-            let currentLine = '';
-            const linesArr = [];
-            const textBoundaryWidth = width * 0.88;
-            const textLineGap = Math.floor(height * 0.042);
-
-            for (let i = 0; i < txtWords.length; i++) {
-              let checkLine = currentLine + txtWords[i] + ' ';
-              if (ctx.measureText(checkLine).width > textBoundaryWidth && i > 0) {
-                linesArr.push(currentLine);
-                currentLine = txtWords[i] + ' ';
-              } else {
-                currentLine = checkLine;
-              }
-            }
-            linesArr.push(currentLine);
-
-            let printedLinesCount = Math.min(linesArr.length, 2);
-            for (let j = 0; j < printedLinesCount; j++) {
-              ctx.fillText(linesArr[j], width / 2, height - trayHeight + Math.floor(height * 0.11) + (j * textLineGap));
-            }
-
-            ctx.fillStyle = "rgba(255, 255, 255, 0.45)"; 
-            ctx.font = `bold ${Math.max(10, Math.floor(height * 0.026))}px -apple-system, sans-serif`;
-            let hashtagVideoY = height - trayHeight + Math.floor(height * 0.12) + (printedLinesCount * textLineGap);
-            ctx.fillText("#MALamarFIRA", width / 2, Math.min(hashtagVideoY, height - Math.floor(height * 0.025)));
-
-            const progress = Math.floor((videoEl.currentTime / videoEl.duration) * 100) || 0;
-            dlBtn.innerText = `⏳ Processing... ${progress}%`;
-
-            requestAnimationFrame(processVideoFrame);
-          }
-
-          requestAnimationFrame(processVideoFrame);
-          videoEl.onended = () => { if (recorder.state === "recording") recorder.stop(); };
-
-        } catch (err) {
-          console.error("Video rendering fallback intercept executed:", err);
-          fallbackToStaticImageCard();
-        }
-      } 
-      // =================================================================
-      // MODE B: POLAROID STYLE PRINT CARD GENERATION (FOR PHOTOS/TEXT)
-      // =================================================================
+        const vType = (item.cachedBlob.type || 'video/mp4').split(';')[0];
+        const vExt = vType.indexOf('webm') !== -1 ? 'webm' : (vType.indexOf('quicktime') !== -1 ? 'mov' : 'mp4');
+        saveFileToPhone(item.cachedBlob, `WeddingKeepsake_${safeName}.${vExt}`)
+          .then(outcome => finishSaveButton(dlBtn, originalText, outcome));
+      }
       // =================================================================
       // MODE B: PHOTOS — save exactly as shown (Photo Booth frame already included)
       // =================================================================
@@ -2440,16 +2382,11 @@ function triggerGuestDownload(event) {
           dlBtn.disabled = false;
           return;
         }
-        const mimeMatch = item.cachedBlobUrl.match(/^data:image\/(\w+)/);
-        const ext = mimeMatch ? (mimeMatch[1] === 'jpeg' ? 'jpg' : mimeMatch[1]) : 'jpg';
-        const link = document.createElement('a');
-        link.href = item.cachedBlobUrl;
-        link.download = `WeddingKeepsake_${guestName.replace(/[^a-z0-9]/gi, '_')}.${ext}`;
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-        dlBtn.innerText = "✅ Saved!";
-        setTimeout(() => { dlBtn.innerText = originalText; dlBtn.disabled = false; }, 1200);
+        const photoBlob = dataUrlToBlob(item.cachedBlobUrl);
+        const pType = photoBlob.type.split('/')[1] || 'jpeg';
+        const pExt = pType === 'jpeg' ? 'jpg' : pType;
+        saveFileToPhone(photoBlob, `WeddingKeepsake_${safeName}.${pExt}`)
+          .then(outcome => finishSaveButton(dlBtn, originalText, outcome));
       }
       // =================================================================
       // MODE C: TEXT NOTES — keepsake card
@@ -2515,20 +2452,13 @@ function triggerGuestDownload(event) {
             const cardDataUrl = canvas.toDataURL('image/jpeg', 0.9);
             const safeFileName = `WeddingKeepsake_${guestName.replace(/[^a-z0-9]/gi, '_')}.jpg`;
             
-            const link = document.createElement('a');
-            link.href = cardDataUrl;
-            link.download = safeFileName;
-            document.body.appendChild(link);
-            link.click();
-            document.body.removeChild(link);
-            
-            dlBtn.innerText = "✅ Saved!";
+            saveFileToPhone(dataUrlToBlob(cardDataUrl), safeFileName)
+              .then(outcome => finishSaveButton(dlBtn, originalText, outcome));
           } catch (err) {
-            alert("Could not extract secure media blob data to generate card image wrapper.");
+            alert("Sorry, this card couldn't be created. Please try again.");
             dlBtn.innerText = "❌ Error";
+            setTimeout(() => { dlBtn.innerText = originalText; dlBtn.disabled = false; }, 1200);
           }
-
-          setTimeout(() => { dlBtn.innerText = originalText; dlBtn.disabled = false; }, 1200);
         }
 
         // PHOTO HANDLING LOGIC LAYER (No frame overhead)
