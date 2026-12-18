@@ -884,6 +884,260 @@
     border: 2px solid #000000;
   }
 
+
+  /* =====================================================================
+     📱 RESPONSIVE LAYER — phones (iOS/Android), tablets, desktop
+     ===================================================================== */
+  body { min-height: 100vh; min-height: 100dvh; }
+  .app-screen { max-width: 480px; }
+  .screen-center-hub { max-width: 480px; }
+  h1 { font-size: clamp(21px, 6vw, 28px); }
+  p { font-size: clamp(13px, 3.6vw, 15px); }
+  button { min-height: 44px; }                   /* comfortable thumb targets */
+  input[type="text"], textarea { font-size: 16px; } /* stops iOS zooming on focus */
+
+  /* Camera stages fill the space left on screen, on any phone height */
+  .livecam-stage {
+    height: clamp(300px, calc(100vh - 340px), 700px);
+    height: clamp(300px, calc(100dvh - 340px), 700px);
+  }
+  #vidCanvas { display: block; max-width: 100%; max-height: 100%; width: auto; height: auto; box-shadow: 0 6px 18px rgba(0,0,0,0.18); }
+  #vidVideo { position: absolute; top: 0; left: 0; width: 2px; height: 2px; opacity: 0; pointer-events: none; }
+  .vid-stage { touch-action: pan-y; background: #1a202c; }
+
+  /* Short screens (small phones / landscape) */
+  @media (max-height: 640px) {
+    .livecam-stage { height: clamp(240px, calc(100vh - 300px), 520px); height: clamp(240px, calc(100dvh - 300px), 520px); }
+    .shutter-btn { width: 64px; height: 64px; }
+  }
+  @media (min-width: 768px) {
+    .app-screen { max-width: 540px; }
+    .screen-center-hub { max-width: 540px; }
+  }
+
+  /* ---- Swipe-to-filter photo ---- */
+  .swipe-preview {
+    position: relative;
+    width: 100%;
+    height: clamp(280px, calc(100vh - 380px), 640px);
+    height: clamp(280px, calc(100dvh - 380px), 640px);
+    flex: 0 0 auto;
+    background: #e2e8f0;
+    border-radius: 16px;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    touch-action: pan-y;
+    user-select: none;
+    -webkit-user-select: none;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.08);
+  }
+  .swipe-preview img {
+    display: block;
+    max-width: 100%;
+    max-height: 100%;
+    width: auto;
+    height: auto;
+    object-fit: contain;
+    pointer-events: none;
+  }
+  .swipe-arrow {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 38px !important;
+    height: 38px;
+    min-height: 38px;
+    padding: 0;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.8);
+    color: #000;
+    font-size: 24px;
+    font-weight: 400;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.15);
+    z-index: 3;
+  }
+  .swipe-arrow.left { left: 8px; }
+  .swipe-arrow.right { right: 8px; }
+  .swipe-hint {
+    position: absolute;
+    top: 10px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(0,0,0,0.6);
+    color: #fff;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 5px 12px;
+    border-radius: 14px;
+    pointer-events: none;
+    white-space: nowrap;
+    transition: opacity 0.5s;
+    z-index: 3;
+  }
+  .swipe-hint.gone { opacity: 0; }
+  .filter-name-tag {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    background: rgba(0,0,0,0.6);
+    color: #fff;
+    padding: 10px 20px;
+    border-radius: 24px;
+    font-size: 18px;
+    font-weight: 800;
+    white-space: nowrap;
+    opacity: 0;
+    transition: opacity 0.3s;
+    pointer-events: none;
+    z-index: 4;
+  }
+  .filter-name-tag.show { opacity: 1; }
+  .filter-dots {
+    position: absolute;
+    bottom: 14px;
+    left: 0;
+    right: 0;
+    display: flex;
+    justify-content: center;
+    gap: 6px;
+    pointer-events: none;
+    z-index: 3;
+  }
+  .filter-dots span {
+    width: 7px;
+    height: 7px;
+    border-radius: 4px;
+    background: rgba(255,255,255,0.6);
+    box-shadow: 0 0 3px rgba(0,0,0,0.4);
+    transition: width 0.2s;
+  }
+  .filter-dots span.on { background: #fff; width: 18px; }
+
+  /* ---- Video review: shown as-is ---- */
+  .video-review {
+    width: 100%;
+    background: #000;
+    border-radius: 16px;
+    overflow: hidden;
+    display: flex;
+    justify-content: center;
+    margin: 6px 0;
+  }
+  .video-review video {
+    display: block;
+    width: 100%;
+    max-height: clamp(260px, calc(100vh - 380px), 640px);
+    max-height: clamp(260px, calc(100dvh - 380px), 640px);
+    object-fit: contain;
+    background: #000;
+  }
+
+  /* ---- Video booth controls ---- */
+  .shutter-btn.rec::after { background: #e53e3e; transition: all 0.2s ease; }
+  .shutter-btn.rec.recording::after { inset: 20px; border-radius: 6px; }
+  .rec-badge {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    background: #e53e3e;
+    color: #fff;
+    font-size: 12px;
+    font-weight: 800;
+    padding: 6px 10px;
+    border-radius: 14px;
+    z-index: 7;
+    font-variant-numeric: tabular-nums;
+  }
+  .rec-progress { position: absolute; left: 0; right: 0; bottom: 0; height: 5px; background: rgba(255,255,255,0.2); z-index: 7; }
+  .rec-progress span { display: block; height: 100%; width: 0; background: #e53e3e; transition: width 0.2s linear; }
+
+  /* ---- Guestbook feed: photos keep their real shape (masonry) ---- */
+  .album-view-container { max-width: 1000px; }
+  .album-grid {
+    display: block;
+    columns: 2;
+    column-gap: 8px;
+    padding: 8px;
+    padding-bottom: 32px;
+  }
+  @media (min-width: 600px) { .album-grid { columns: 3; } }
+  @media (min-width: 900px) { .album-grid { columns: 4; } }
+  .album-grid > p { column-span: all; }
+  .album-card {
+    break-inside: avoid;
+    -webkit-column-break-inside: avoid;
+    page-break-inside: avoid;
+    margin-bottom: 8px;
+    width: 100%;
+    display: flex;
+  }
+  .album-card .media-window {
+    aspect-ratio: auto;
+    display: block;
+    background: #e2e8f0;
+    position: relative;
+  }
+  .album-card .media-window.loading {
+    aspect-ratio: 3 / 4;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .album-card .media-window img,
+  .album-card .media-window video {
+    width: 100%;
+    height: auto;
+    object-fit: contain;
+  }
+  .media-loader { margin: 0; font-size: 11px; font-weight: 700; color: #4a5568; }
+  .play-badge {
+    position: absolute;
+    top: 6px;
+    right: 6px;
+    width: 26px;
+    height: 26px;
+    border-radius: 50%;
+    background: rgba(0,0,0,0.6);
+    color: #fff;
+    font-size: 11px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    pointer-events: none;
+  }
+  .card-info { padding: 6px 8px 8px; }
+  .card-info h4 { font-size: 13px; }
+  .card-info p { font-size: 11px; }
+  .text-only-card { aspect-ratio: auto; min-height: 120px; }
+  .text-only-card .card-info { padding: 14px 10px; }
+  .text-only-card .card-info p { -webkit-line-clamp: 6; }
+
+  /* ---- Viewer modal fits tall strips + small phones ---- */
+  .modal-content { width: min(92vw, 440px); max-width: 440px; }
+  .modal-media img.fg-media, .modal-media video.fg-media {
+    max-height: 62vh;
+    max-height: 62dvh;
+  }
+  .modal-viewer { position: relative; max-width: 560px; }
+  @media (max-width: 560px) {
+    .modal-overlay { padding: 12px; }
+    .modal-viewer { gap: 0; }
+    .nav-arrow-btn {
+      position: absolute;
+      top: 38%;
+      z-index: 10001;
+      background: rgba(255,255,255,0.85);
+      width: 40px;
+      height: 40px;
+      min-height: 40px;
+    }
+    #modalPrevBtn { left: -4px; }
+    #modalNextBtn { right: -4px; }
+  }
+
   </style>
 </head>
 <body>
@@ -977,22 +1231,13 @@
       
       <div id="photoWorkflow" class="hidden" style="width:100%; display: flex; flex-direction: column; gap: 14px; margin: 0;">
         
-        <div id="photoPreviewHolder" class="preview-frame-holder" onclick="openPreSubmissionPreview('Photo')" style="flex: 0 0 260px; min-height: 0; max-height: 260px; height: 260px; width: 100%; border-radius: 16px; overflow: hidden; position: relative; margin-bottom: 4px; box-shadow: 0 4px 12px rgba(0,0,0,0.08);">
-          <img id="imagePreview" style="width: 100%; height: 100%; object-fit: cover; display: block;">
-          <div class="preview-hint-tag" style="position: absolute; bottom: 8px; right: 8px; background: rgba(0,0,0,0.6); color: #fff; padding: 4px 8px; border-radius: 12px; font-size: 11px; backdrop-filter: blur(4px);">🔍 Preview</div>
-        </div>
-        
-        <div style="width: 100%; overflow: hidden;">
-          <p style="margin: 0 0 6px 0; font-size: 13px; font-weight: 700; color: #4a5568; text-align: center;">✨ Choose a Filter:</p>
-          <div id="filterCarousel" style="display: flex; gap: 12px; overflow-x: auto; padding: 8px 0; width: 100%; scroll-snap-type: x mandatory; scroll-behavior: smooth; -webkit-overflow-scrolling: touch; box-sizing: border-box;">
-            <div style="flex: 0 0 calc(50% - 45px); pointer-events: none;"></div>
-            <button type="button" class="filter-btn active" data-filter="none" onclick="this.scrollIntoView({ inline: 'center', behavior: 'smooth' })">Original</button>
-            <button type="button" class="filter-btn" data-filter="rosy" onclick="this.scrollIntoView({ inline: 'center', behavior: 'smooth' })">🌸 Rosy</button>
-            <button type="button" class="filter-btn" data-filter="vintage" onclick="this.scrollIntoView({ inline: 'center', behavior: 'smooth' })">📸 Retro</button>
-            <button type="button" class="filter-btn" data-filter="warm" onclick="this.scrollIntoView({ inline: 'center', behavior: 'smooth' })">☀️ Warm</button>
-            <button type="button" class="filter-btn" data-filter="fairytale" onclick="this.scrollIntoView({ inline: 'center', behavior: 'smooth' })">🦄 Dreamy</button>
-            <div style="flex: 0 0 calc(50% - 45px); pointer-events: none;"></div>
-          </div>
+        <div id="photoPreviewHolder" class="swipe-preview">
+          <img id="imagePreview" alt="Your photo" draggable="false">
+          <button type="button" class="swipe-arrow left" onclick="stepPhotoFilter(-1)" aria-label="Previous filter">‹</button>
+          <button type="button" class="swipe-arrow right" onclick="stepPhotoFilter(1)" aria-label="Next filter">›</button>
+          <div id="photoSwipeHint" class="swipe-hint">👆 Swipe for filters</div>
+          <div id="filterNameTag" class="filter-name-tag"></div>
+          <div id="filterDots" class="filter-dots"></div>
         </div>
 
         <textarea id="photoWishes" placeholder="Write your sweet wishes here... (Optional)" style="margin: 2px 0; width: 100%; min-height: 70px; box-sizing: border-box;"></textarea>
@@ -1042,6 +1287,40 @@
     <button class="text-link" style="align-self: center; font-size: 12px; font-weight: 600;" onclick="useNativeCameraInstead()">Having trouble? Use phone camera instead</button>
   </div>
 
+  <!-- 🎥 VIDEO BOOTH PAGE (live filters + fun effects while recording) -->
+  <div id="vidcamPage" class="app-screen hidden">
+    <div style="width: 100%;">
+      <h1>Video Booth</h1>
+      <p style="margin-bottom: 0;">Swipe for filters · tap a fun effect · max 30s 🎥</p>
+    </div>
+
+    <div id="vidStage" class="livecam-stage vid-stage">
+      <canvas id="vidCanvas" width="720" height="960"></canvas>
+      <video id="vidVideo" autoplay muted playsinline></video>
+      <div id="vidRecBadge" class="rec-badge hidden">● REC 0:00 / 0:30</div>
+      <button id="vidTimerBtn" class="timer-btn" type="button" onclick="cycleVidTimer()" aria-label="Countdown timer">⏱️ Off</button>
+      <div id="vidFilterTag" class="filter-name-tag"></div>
+      <div id="vidFilterDots" class="filter-dots"></div>
+      <div id="vidProgress" class="rec-progress"><span></span></div>
+      <div id="vidCountdown" class="countdown-overlay hidden"></div>
+      <div id="vidFallback" class="cam-fallback hidden">
+        <p id="vidFallbackMsg" style="font-weight: 600; color: #1a202c;">We couldn't open the camera here.</p>
+        <button onclick="startVidStream()" style="max-width: 240px;">🔁 Try Again</button>
+        <button class="menu-btn" onclick="useNativeVideoInstead()" style="max-width: 240px;">📱 Use Phone Camera</button>
+      </div>
+    </div>
+
+    <div id="fxPicker" class="tpl-picker"></div>
+
+    <div class="shutter-row">
+      <button class="round-btn" onclick="exitVideoBooth()" aria-label="Back">✕</button>
+      <button id="recBtn" class="shutter-btn rec" onclick="toggleRecording()" aria-label="Record"></button>
+      <button id="vidFlipBtn" class="round-btn" onclick="flipVidCamera()" aria-label="Switch camera">🔄</button>
+    </div>
+
+    <button class="text-link" style="align-self: center; font-size: 12px; font-weight: 600;" onclick="useNativeVideoInstead()">Having trouble? Use phone camera instead</button>
+  </div>
+
   <div id="videoPage" class="app-screen hidden">
     <div>
       <h1>Video Guestbook</h1>
@@ -1050,15 +1329,14 @@
     
     <input type="file" id="videoFileInput" accept="video/*" capture="user" style="display:none;" onchange="previewVideoFile()">
 
-    <div id="videoWorkflow" style="width: 100%; max-width: 340px; display: flex; flex-direction: column; overflow:hidden;">
-      <div id="videoPreviewHolder" class="preview-frame-holder" onclick="openPreSubmissionPreview('Video Note')">
-        <video id="videoPreview" autoplay muted loop playsinline></video>
-        <div class="preview-hint-tag">🔍 Tap to Expand</div>
+    <div id="videoWorkflow" style="width: 100%; display: flex; flex-direction: column; overflow:hidden;">
+      <div id="videoPreviewHolder" class="video-review">
+        <video id="videoPreview" autoplay muted loop playsinline controls></video>
       </div>
       <textarea id="videoWishes" placeholder="Write a short note or caption here... (Optional)" style="margin: 6px 0; width: 100%;"></textarea>
       <div class="action-container">
         <button id="videoSubmitBtn" onclick="uploadVideoPost()">🚀 Submit Video</button>
-        <button id="videoRetakeBtn" class="danger-btn" onclick="triggerDirectVideoCamera()">🔄 Retake Video</button>
+        <button id="videoRetakeBtn" class="danger-btn" onclick="openVideoBooth()">🔄 Retake Video</button>
       </div>
       <button id="videoNoteBackBtn" class="text-link" style="margin-top: 8px; align-self: center;" onclick="navigateTo('welcomePage')">← Back to Menu</button>
     </div>
@@ -1140,40 +1418,6 @@
 <script>
 
   const API_URL = "https://script.google.com/macros/s/AKfycbwYNa_XLfGdQMplp4lYsw0feIwWdBB598yzfigvCtDWgM4bEZbXaHGdv8LgNne8bTP7AA/exec";
-  document.getElementById('filterCarousel').addEventListener('scroll', function() {
-    clearTimeout(this.scrollTimeout);
-    
-    this.scrollTimeout = setTimeout(() => {
-      const carousel = this;
-      const buttons = carousel.querySelectorAll('.filter-btn');
-      const carouselCenter = carousel.getBoundingClientRect().left + (carousel.offsetWidth / 2);
-      
-      let closestButton = null;
-      let minDistance = Infinity;
-      
-      buttons.forEach(btn => {
-        const btnCenter = btn.getBoundingClientRect().left + (btn.offsetWidth / 2);
-        const distance = Math.abs(carouselCenter - btnCenter);
-        
-        if (distance < minDistance) {
-          minDistance = distance;
-          closestButton = btn;
-        }
-      });
-      
-      if (closestButton && !closestButton.classList.contains('active')) {
-        buttons.forEach(b => b.classList.remove('active'));
-        closestButton.classList.add('active');
-        
-        const targetFilter = closestButton.getAttribute('data-filter');
-        // Fires the actual canvas background filter swap only when centered
-        if (typeof applyFilterStyle === 'function') {
-          applyFilterStyle(targetFilter, closestButton);
-        }
-      }
-    }, 40);
-  }); 
-
     let compressedImageBase64 = null;
     let videoBlobBase64 = null;
     let localVideoFileObject = null; 
@@ -1201,10 +1445,11 @@
     }
 
     function navigateTo(pageId) {
-      const pages = ['welcomePage', 'cameraPage', 'livecamPage', 'videoPage', 'notePage', 'albumPage'];
+      const pages = ['welcomePage', 'cameraPage', 'livecamPage', 'vidcamPage', 'videoPage', 'notePage', 'albumPage'];
 
       // 📸 Always release the camera when leaving the photo booth
       if (pageId !== 'livecamPage' && typeof stopLiveCamera === 'function') stopLiveCamera();
+      if (pageId !== 'vidcamPage' && typeof stopVideoBooth === 'function') stopVideoBooth();
 
       // 1. Hide all pages using your class system
       pages.forEach(p => {
@@ -1302,8 +1547,8 @@
         navigateTo('cameraPage'); 
         resetPhotoWorkflow(); 
       }
-      if (featureName === 'video') { 
-        triggerDirectVideoCamera(); 
+      if (featureName === 'video') {
+        openVideoBooth();
       }
       if (featureName === 'note') { 
         navigateTo('notePage'); 
@@ -1331,6 +1576,11 @@
       document.getElementById('imagePreview').style.objectFit = 'cover';
     }
     rawSelectedMaxSize = 1200;
+    photoFilterIndex = 0;
+    filterBaseCanvas = null;
+    filterBaseKey = null;
+    const prevImg = document.getElementById('imagePreview');
+    if (prevImg) prevImg.removeAttribute('src');
     
     document.querySelectorAll('.filter-btn').forEach(btn => btn.classList.remove('active'));
     const fallbackBtn = document.querySelector(".filter-btn[data-filter='none']");
@@ -1375,8 +1625,8 @@
       rawSelectedImageSrc = e.target.result; // Save original un-filtered image safely
       currentSelectedFilter = 'none';        // Reset vibe tracker
       
-      // Pass to compilation engine
-      renderFilteredBase64();
+      setPhotoFilter(0, false);
+      showSwipeHint();
       
       document.getElementById('sourceSelection').style.display = 'none';
       document.getElementById('photoWorkflow').classList.remove('hidden');
@@ -1385,107 +1635,159 @@
     reader.readAsDataURL(file);
   }
 
-  // Handles switching filter buttons and applying CSS rules on the live preview frame
-  function applyFilterStyle(filterType, element) {
-    currentSelectedFilter = filterType;
-    
-    // Update UI active styling highlights
-    document.querySelectorAll('.filter-btn').forEach(btn => {
-      btn.classList.remove('active');
-      btn.style.borderColor = '#cbd5e0';
-      btn.style.background = '#ffffff';
-    });
-    element.classList.add('active');
-    element.style.borderColor = '#4a5568';
-    element.style.background = '#edf2f7';
+  // ---- 🎨 PHOTO FILTERS (swipe on the photo to change) ----------------
+  const PHOTO_FILTERS = [
+    { id: 'none',      label: 'Original' },
+    { id: 'rosy',      label: '🌸 Rosy' },
+    { id: 'vintage',   label: '📸 Retro' },
+    { id: 'warm',      label: '☀️ Warm' },
+    { id: 'fairytale', label: '🦄 Dreamy' },
+    { id: 'cool',      label: '🧊 Cool' },
+    { id: 'bw',        label: '🖤 B&W' }
+  ];
+  let photoFilterIndex = 0;
+  let filterBaseCanvas = null, filterBaseKey = null, filterRenderToken = 0;
 
-    // Apply real-time visual CSS rules to screen item
-    const imgPreview = document.getElementById('imagePreview');
-    if (!imgPreview) return;
-
-    if (filterType === 'none') imgPreview.style.filter = 'none';
-    if (filterType === 'rosy') imgPreview.style.filter = 'saturate(1.2) hue-rotate(-10deg) brightness(1.05)';
-    if (filterType === 'vintage') imgPreview.style.filter = 'sepia(0.35) contrast(0.95) saturate(0.85)';
-    // FIX: 'warmth()' is not a real CSS filter function — replaced with a valid warm-tone combo
-    if (filterType === 'warm') imgPreview.style.filter = 'sepia(0.2) saturate(1.35) brightness(1.05) hue-rotate(-5deg)';
-    if (filterType === 'fairytale') imgPreview.style.filter = 'contrast(0.9) brightness(1.1) saturate(1.15) hue-rotate(10deg)';
-
-    // Process and re-bake final output asset coordinates dynamically
+  function setPhotoFilter(index, showTag) {
+    const n = PHOTO_FILTERS.length;
+    photoFilterIndex = ((index % n) + n) % n;
+    currentSelectedFilter = PHOTO_FILTERS[photoFilterIndex].id;
     renderFilteredBase64();
+    renderDots('filterDots', n, photoFilterIndex);
+    if (showTag !== false) {
+      flashFilterTag('filterNameTag', PHOTO_FILTERS[photoFilterIndex].label);
+      const hint = document.getElementById('photoSwipeHint');
+      if (hint) hint.classList.add('gone');
+    }
   }
 
+  function stepPhotoFilter(dir) { setPhotoFilter(photoFilterIndex + dir, true); }
 
+  function showSwipeHint() {
+    const hint = document.getElementById('photoSwipeHint');
+    if (!hint) return;
+    hint.classList.remove('gone');
+    clearTimeout(hint._t);
+    hint._t = setTimeout(() => hint.classList.add('gone'), 3500);
+  }
+
+  // Re-bakes the chosen filter onto the photo (this exact image is what gets uploaded)
   function renderFilteredBase64() {
     if (!rawSelectedImageSrc) return;
+    const key = rawSelectedMaxSize + '|' + rawSelectedImageSrc.length + '|' + rawSelectedImageSrc.slice(-80);
+    const token = ++filterRenderToken;
+
+    const bake = () => {
+      if (token !== filterRenderToken || !filterBaseCanvas) return;
+      const base = filterBaseCanvas;
+      const canvas = document.createElement('canvas');
+      canvas.width = base.width;
+      canvas.height = base.height;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(base, 0, 0);
+      applyPixelFilter(ctx, canvas.width, canvas.height, currentSelectedFilter);
+      compressedImageBase64 = canvas.toDataURL('image/jpeg', 0.88);
+      const prev = document.getElementById('imagePreview');
+      if (prev) prev.src = compressedImageBase64;
+    };
+
+    if (filterBaseCanvas && filterBaseKey === key) { bake(); return; }
 
     const img = new Image();
-    img.src = rawSelectedImageSrc;
     img.onload = function() {
-      const canvas = document.createElement('canvas');
-      let width = img.width;
-      let height = img.height;
+      let width = img.width, height = img.height;
       const MAX_SIZE = rawSelectedMaxSize;
-
       if (width > height && width > MAX_SIZE) { height *= MAX_SIZE / width; width = MAX_SIZE; }
       else if (height > MAX_SIZE) { width *= MAX_SIZE / height; height = MAX_SIZE; }
-
-      canvas.width = width;
-      canvas.height = height;
-      const ctx = canvas.getContext('2d');
-
-      // 1. Draw the clean background photo asset layer first
-      ctx.filter = 'none';
-      ctx.drawImage(img, 0, 0, width, height);
-
-      // Inner processing function to handle the pixel manipulations
-      function processFiltersAndExport() {
-        // 3. ✨ APPLY FILTER TO EVERYTHING (Photo + Frame combined)
-        if (currentSelectedFilter !== 'none') {
-          const imgData = ctx.getImageData(0, 0, width, height);
-          const data = imgData.data;
-
-          for (let i = 0; i < data.length; i += 4) {
-            let r = data[i];
-            let g = data[i + 1];
-            let b = data[i + 2];
-
-            if (currentSelectedFilter === 'warm') {
-              data[i]     = Math.min(255, r * 1.1); 
-              data[i + 1] = Math.min(255, g * 1.03);
-            } 
-            else if (currentSelectedFilter === 'vintage') {
-              data[i]     = Math.min(255, (r * 0.393) + (g * 0.769) + (b * 0.189));
-              data[i + 1] = Math.min(255, (r * 0.349) + (g * 0.686) + (b * 0.168));
-              data[i + 2] = Math.min(255, (r * 0.272) + (g * 0.534) + (b * 0.131));
-            } 
-            else if (currentSelectedFilter === 'rosy') {
-              data[i]     = Math.min(255, r * 1.15);
-              data[i + 1] = Math.min(255, g * 0.95);
-              data[i + 2] = Math.min(255, b * 1.05);
-            } 
-            else if (currentSelectedFilter === 'fairytale') {
-              data[i]     = Math.min(255, (r * 0.9) + 30);
-              data[i + 1] = Math.min(255, (g * 0.9) + 25);
-              data[i + 2] = Math.min(255, (b * 0.9) + 35);
-            }
-          }
-          ctx.putImageData(imgData, 0, 0);
-        }
-
-        // 4. Export final compiled image
-        compressedImageBase64 = canvas.toDataURL('image/jpeg', 0.85);
-        document.getElementById('imagePreview').src = compressedImageBase64;
-      }
-
-      // Draw the original image
-      ctx.filter = 'none';
-      ctx.drawImage(img, 0, 0, width, height);
-
-      // Apply the selected filter
-      processFiltersAndExport();
-
+      const c = document.createElement('canvas');
+      c.width = Math.round(width);
+      c.height = Math.round(height);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      filterBaseCanvas = c;
+      filterBaseKey = key;
+      bake();
     };
+    img.src = rawSelectedImageSrc;
   }
+
+  function applyPixelFilter(ctx, width, height, filter) {
+    if (!filter || filter === 'none') return;
+    const imgData = ctx.getImageData(0, 0, width, height);
+    const d = imgData.data;
+    for (let i = 0; i < d.length; i += 4) {
+      const r = d[i], g = d[i + 1], b = d[i + 2];
+      if (filter === 'warm') {
+        d[i] = Math.min(255, r * 1.1);
+        d[i + 1] = Math.min(255, g * 1.03);
+      } else if (filter === 'vintage') {
+        d[i]     = Math.min(255, r * 0.393 + g * 0.769 + b * 0.189);
+        d[i + 1] = Math.min(255, r * 0.349 + g * 0.686 + b * 0.168);
+        d[i + 2] = Math.min(255, r * 0.272 + g * 0.534 + b * 0.131);
+      } else if (filter === 'rosy') {
+        d[i]     = Math.min(255, r * 1.15);
+        d[i + 1] = Math.min(255, g * 0.95);
+        d[i + 2] = Math.min(255, b * 1.05);
+      } else if (filter === 'fairytale') {
+        d[i]     = Math.min(255, r * 0.9 + 30);
+        d[i + 1] = Math.min(255, g * 0.9 + 25);
+        d[i + 2] = Math.min(255, b * 0.9 + 35);
+      } else if (filter === 'cool') {
+        d[i]     = Math.min(255, r * 0.92);
+        d[i + 1] = Math.min(255, g * 1.0 + 4);
+        d[i + 2] = Math.min(255, b * 1.12 + 10);
+      } else if (filter === 'bw') {
+        const l = 0.299 * r + 0.587 * g + 0.114 * b;
+        const c = Math.max(0, Math.min(255, (l - 128) * 1.12 + 128));
+        d[i] = d[i + 1] = d[i + 2] = c;
+      }
+    }
+    ctx.putImageData(imgData, 0, 0);
+  }
+
+  // ---- Shared little UI helpers (used by photo + video) ----------------
+  function flashFilterTag(id, text) {
+    const tag = document.getElementById(id);
+    if (!tag) return;
+    tag.textContent = text;
+    tag.classList.add('show');
+    clearTimeout(tag._t);
+    tag._t = setTimeout(() => tag.classList.remove('show'), 900);
+  }
+
+  function renderDots(id, count, active) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.innerHTML = '';
+    for (let i = 0; i < count; i++) {
+      const dot = document.createElement('span');
+      if (i === active) dot.className = 'on';
+      el.appendChild(dot);
+    }
+  }
+
+  // Horizontal swipe detector that still lets the page scroll vertically
+  function attachSwipe(el, onNext, onPrev) {
+    if (!el || el._swipeAttached) return;
+    el._swipeAttached = true;
+    let sx = 0, sy = 0, active = false;
+    el.addEventListener('pointerdown', e => {
+      if (e.target.closest('button')) return;
+      active = true; sx = e.clientX; sy = e.clientY;
+    });
+    el.addEventListener('pointerup', e => {
+      if (!active) return;
+      active = false;
+      const dx = e.clientX - sx, dy = e.clientY - sy;
+      if (Math.abs(dx) > 35 && Math.abs(dx) > Math.abs(dy) * 1.2) {
+        if (dx < 0) onNext(); else onPrev();
+      }
+    });
+    el.addEventListener('pointercancel', () => { active = false; });
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    attachSwipe(document.getElementById('photoPreviewHolder'), () => stepPhotoFilter(1), () => stepPhotoFilter(-1));
+  });
 
     function uploadPhotoPost() {
       const name = document.getElementById('globalName').value;
@@ -1538,18 +1840,21 @@
       });
     }
 
-    function triggerDirectVideoCamera() {
+    function resetVideoState() {
       videoBlobBase64 = null;
       localVideoFileObject = null;
       document.getElementById('videoFileInput').value = '';
       document.getElementById('videoWishes').value = '';
       document.getElementById('videoStatus').innerText = '';
-      
       const subBtn = document.getElementById('videoSubmitBtn');
       subBtn.disabled = false;
       subBtn.innerText = "🚀 Submit Video";
       document.getElementById('videoRetakeBtn').disabled = false;
-      
+    }
+
+    // Fallback: the phone's own camera app / gallery picker
+    function triggerDirectVideoCamera() {
+      resetVideoState();
       document.getElementById('videoFileInput').click();
     }
 
@@ -1638,7 +1943,7 @@
           if (shieldText) shieldText.innerText = "Video shared successfully! 🎉";
           setTimeout(() => {
             if (shield) shield.style.setProperty('display', 'none', 'important');
-            triggerDirectVideoCamera();
+            resetVideoState();
             navigateTo('albumPage');
             loadAlbum();
           }, 1500);
@@ -1776,96 +2081,82 @@
             let fileId = item.fileUrl ? item.fileUrl.match(/[-\w]{25,}/) : null;
             if (fileId) fileId = fileId[0];
             
-            // --- PHOTO WORKFLOW ---
+            // --- PHOTO WORKFLOW (shown at its real shape: strip, grid, polaroid…) ---
             if (item.type === "Photo" && fileId) {
-              let uniqueImgId = "img_" + fileId;
+              let uniqueImgId = "img_" + fileId + "_" + index;
               card.innerHTML = `
-                <div class="expand-btn">⤢</div>
-                <div class="media-window" style="width:100%; height:100%; position:relative; overflow:hidden;">
-                  <div id="container_${uniqueImgId}" style="width:100%; height:100%; background:#e2e8f0; display:flex; align-items:center; justify-content:center; position:absolute; top:0; left:0; z-index:1;">
-                    <p id="loader_${uniqueImgId}" style="color:#4a5568; margin:0; font-size:9px; font-weight:700;">🔄 Syncing...</p>
-                  </div>
-                  <img id="${uniqueImgId}" style="display:none; width:100%; height:100%; object-fit:cover; position:absolute; top:0; left:0; z-index:2;">
+                <div class="media-window loading" id="mw_${uniqueImgId}">
+                  <p id="loader_${uniqueImgId}" class="media-loader">🔄 Syncing...</p>
+                  <img id="${uniqueImgId}" alt="" draggable="false" style="display:none;">
                 </div>
                 <div class="card-info">
                   <h4>${escapeHtml(item.name)}</h4>
                   <p>"${textContent || 'Shared a photo 📸'}"</p>
                 </div>`;
-    
-              // Staggered fetching via native fetch() API instead of google.script.run
+
               setTimeout(() => {
                 fetch(`${API_URL}?action=getMediaBlob&fileId=${fileId}`)
                   .then(res => res.json())
                   .then(result => {
-                    let imgEl = document.getElementById(uniqueImgId);
-                    let loaderContainerEl = document.getElementById("container_" + uniqueImgId);
-                    
-                    if (result.success && imgEl) {
-                      imgEl.src = result.dataUrl;
-                      imgEl.draggable = false;
-                      
-                      if (loaderContainerEl) {
-                        loaderContainerEl.style.display = "none";
-                      }
-                      
+                    const imgEl = document.getElementById(uniqueImgId);
+                    if (!result.success || !imgEl) return;
+                    imgEl.onload = () => {
+                      const mw = document.getElementById("mw_" + uniqueImgId);
+                      const loader = document.getElementById("loader_" + uniqueImgId);
+                      if (mw) mw.classList.remove('loading');
+                      if (loader) loader.style.display = "none";
                       imgEl.style.display = "block";
-                      loadedItemsCache[index].cachedBlobUrl = result.dataUrl;
-                    }
+                    };
+                    imgEl.src = result.dataUrl;
+                    loadedItemsCache[index].cachedBlobUrl = result.dataUrl;
                   })
                   .catch(err => console.error("Error syncing photo blob:", err));
               }, 50 + (index * 20));
-            } 
-            
-            // --- VIDEO WORKFLOW ---
+            }
+
+            // --- VIDEO WORKFLOW (real shape too) ---
             else if (item.type === "Video Note" && fileId) {
-              let uniqueVidId = "vid_" + fileId;
+              let uniqueVidId = "vid_" + fileId + "_" + index;
               card.innerHTML = `
-                <div class="expand-btn">⤢</div>
-                <div class="media-window">
-                  <div id="container_${uniqueVidId}" style="width:100%; height:100%; background:#000; display:flex; align-items:center; justify-content:center;">
-                    <p id="loader_${uniqueVidId}" style="color:#ffffff; margin:0; font-size:9px; font-weight:700;">🔄 Syncing...</p>
-                    <video id="${uniqueVidId}" autoplay muted playsinline preload="auto" style="width:100%; height:100%; object-fit:cover; display:none; pointer-events:none;"></video>
-                  </div>
+                <div class="media-window loading" id="mw_${uniqueVidId}">
+                  <p id="loader_${uniqueVidId}" class="media-loader dark">🔄 Syncing...</p>
+                  <video id="${uniqueVidId}" muted playsinline preload="auto" style="display:none; pointer-events:none;"></video>
+                  <div class="play-badge">▶</div>
                 </div>
                 <div class="card-info">
                   <h4>${escapeHtml(item.name)}</h4>
                   <p>"${textContent || 'Shared a video 🎥'}"</p>
                 </div>`;
-              
-              // Fetching the video binary blob via API URL query parameter
+
               setTimeout(() => {
                 fetch(`${API_URL}?action=getMediaBlob&fileId=${fileId}`)
                   .then(res => res.json())
                   .then(result => {
-                    let videoEl = document.getElementById(uniqueVidId);
-                    let loaderEl = document.getElementById("loader_" + uniqueVidId);
-                    if (result.success && videoEl) {
-                      let realBlobUrl = base64ToBlobUrl(result.dataUrl);
-                      loadedItemsCache[index].cachedBlobUrl = realBlobUrl;
-    
-                      if(loaderEl) loaderEl.style.display = "none";
+                    const videoEl = document.getElementById(uniqueVidId);
+                    if (!result.success || !videoEl) return;
+                    const realBlobUrl = base64ToBlobUrl(result.dataUrl);
+                    loadedItemsCache[index].cachedBlobUrl = realBlobUrl;
+
+                    videoEl.addEventListener('loadedmetadata', function() {
+                      const mw = document.getElementById("mw_" + uniqueVidId);
+                      const loader = document.getElementById("loader_" + uniqueVidId);
+                      if (mw) mw.classList.remove('loading');
+                      if (loader) loader.style.display = "none";
                       videoEl.style.display = "block";
-                      
-                      // CRITICAL FOR iOS: Keep your exact video thumbnail warming logic
-                      videoEl.addEventListener('loadedmetadata', function() {
-                        videoEl.currentTime = 0.3;
-                        let playPromise = videoEl.play();
-                        if (playPromise !== undefined) {
-                          playPromise.then(() => {
-                            videoEl.pause();
-                          }).catch(e => {
-                            console.log("iOS thumbnail warmed up via fallback channel");
-                          });
-                        }
-                      }, { once: true });
-                      
-                      videoEl.src = realBlobUrl;
-                    }
+                      // iOS: nudge the first frame so a thumbnail appears
+                      try { videoEl.currentTime = 0.3; } catch (e) {}
+                      const playPromise = videoEl.play();
+                      if (playPromise !== undefined) {
+                        playPromise.then(() => videoEl.pause()).catch(() => {});
+                      }
+                    }, { once: true });
+
+                    videoEl.src = realBlobUrl;
                   })
                   .catch(err => console.error("Error syncing video blob:", err));
               }, 50 + (index * 20));
-            } 
-            
+            }
+
             // --- TEXT CARD WORKFLOW ---
             else {
               card.classList.add('text-only-card');
@@ -2139,6 +2430,29 @@ function triggerGuestDownload(event) {
       } 
       // =================================================================
       // MODE B: POLAROID STYLE PRINT CARD GENERATION (FOR PHOTOS/TEXT)
+      // =================================================================
+      // =================================================================
+      // MODE B: PHOTOS — save exactly as shown (Photo Booth frame already included)
+      // =================================================================
+      else if (item.type === "Photo") {
+        if (!item.cachedBlobUrl) {
+          alert("This photo is still loading. Please try again in a moment.");
+          dlBtn.disabled = false;
+          return;
+        }
+        const mimeMatch = item.cachedBlobUrl.match(/^data:image\/(\w+)/);
+        const ext = mimeMatch ? (mimeMatch[1] === 'jpeg' ? 'jpg' : mimeMatch[1]) : 'jpg';
+        const link = document.createElement('a');
+        link.href = item.cachedBlobUrl;
+        link.download = `WeddingKeepsake_${guestName.replace(/[^a-z0-9]/gi, '_')}.${ext}`;
+        document.body.appendChild(link);
+        link.click();
+        document.body.removeChild(link);
+        dlBtn.innerText = "✅ Saved!";
+        setTimeout(() => { dlBtn.innerText = originalText; dlBtn.disabled = false; }, 1200);
+      }
+      // =================================================================
+      // MODE C: TEXT NOTES — keepsake card
       // =================================================================
       else {
         fallbackToStaticImageCard();
@@ -3094,8 +3408,8 @@ function triggerGuestDownload(event) {
       resetPhotoWorkflow();
       rawSelectedMaxSize = Math.max(tpl.width, tpl.height);
       rawSelectedImageSrc = dataUrl;
-      currentSelectedFilter = 'none';
-      renderFilteredBase64();
+      setPhotoFilter(0, false);
+      showSwipeHint();
 
       const preview = document.getElementById('imagePreview');
       if (preview) preview.style.objectFit = 'contain';
@@ -3105,6 +3419,483 @@ function triggerGuestDownload(event) {
       document.getElementById('sourceSelection').style.display = 'none';
       document.getElementById('photoWorkflow').classList.remove('hidden');
     }
+
+
+    // =====================================================================
+    // 🎥 VIDEO BOOTH — live filters + fun effects baked into the recording
+    // =====================================================================
+    const VIDEO_MAX_SECONDS = 30;
+    const VIDEO_TIMER_OPTIONS = [0, 3, 5];   // 0 = start recording immediately
+    const VIDEO_BITRATE = 2500000;           // ~2.5 Mbps → a 30s clip is roughly 9–10 MB
+
+    const VIDEO_FILTERS = [
+      { id: 'none',   label: 'Original' },
+      { id: 'rosy',   label: '🌸 Rosy' },
+      { id: 'dreamy', label: '🦄 Dreamy' },
+      { id: 'retro',  label: '📸 Retro' },
+      { id: 'cool',   label: '🧊 Cool' },
+      { id: 'bw',     label: '🖤 B&W' }
+    ];
+
+    const VIDEO_EFFECTS = [
+      { id: 'none',     label: '✨ None' },
+      { id: 'hearts',   label: '💕 Hearts' },
+      { id: 'confetti', label: '🎉 Confetti' },
+      { id: 'petals',   label: '🌸 Petals' },
+      { id: 'bigface',  label: '🤪 Big Face' },
+      { id: 'twins',    label: '🪞 Twins' },
+      { id: 'squish',   label: '🫠 Squishy' },
+      { id: 'tv',       label: '📺 Old TV' },
+      { id: 'names',    label: '💍 Names' }
+    ];
+
+    let vidStream = null, vidFacing = 'user', vidFilterIndex = 0, vidEffect = 'none', vidTimer = 0;
+    let vidRAF = null, vidRecorder = null, vidChunks = [], vidRecording = false, vidRecStart = 0;
+    let vidDiscard = false, vidCountingDown = false, vidParticles = [], vidLastT = 0, vidNoAudio = false;
+    let vidScratch = null;
+
+    function canUseVideoBooth() {
+      return !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder &&
+                HTMLCanvasElement.prototype.captureStream);
+    }
+
+    function openVideoBooth() {
+      // Browsers that can't record from the page → phone camera app instead
+      if (!canUseVideoBooth()) { triggerDirectVideoCamera(); return; }
+      resetVideoState();
+      navigateTo('vidcamPage');
+      vidParticles = [];
+      vidCountingDown = false;
+      buildFxPicker();
+      setVidFilter(vidFilterIndex, false);
+      updateVidTimerButton();
+      setRecUI(false);
+      attachSwipe(document.getElementById('vidStage'), () => setVidFilter(vidFilterIndex + 1), () => setVidFilter(vidFilterIndex - 1));
+      ensureBoothFonts();
+      startVidStream();
+      if (!vidRAF) vidRAF = requestAnimationFrame(vidRenderLoop);
+    }
+
+    function exitVideoBooth() { navigateTo('welcomePage'); }
+
+    function useNativeVideoInstead() {
+      navigateTo('welcomePage');
+      triggerDirectVideoCamera();
+    }
+
+    async function startVidStream() {
+      const v = document.getElementById('vidVideo');
+      const fb = document.getElementById('vidFallback');
+      stopVidTracks();
+      const videoC = { facingMode: vidFacing, width: { ideal: 1280 }, height: { ideal: 1280 } };
+      vidNoAudio = false;
+      try {
+        vidStream = await navigator.mediaDevices.getUserMedia({ video: videoC, audio: { echoCancellation: true, noiseSuppression: true } });
+      } catch (err) {
+        try {
+          // Mic blocked? Still allow a silent video
+          vidStream = await navigator.mediaDevices.getUserMedia({ video: videoC, audio: false });
+          vidNoAudio = true;
+          flashFilterTag('vidFilterTag', '🔇 No mic access');
+        } catch (err2) {
+          console.error('Video booth camera error:', err2);
+          document.getElementById('vidFallbackMsg').innerText = (err2 && err2.name === 'NotAllowedError')
+            ? "Camera permission was blocked. Allow camera & microphone in your browser settings, or use your phone's camera instead."
+            : "We couldn't open the camera in this browser. Try opening the link in Safari or Chrome, or use your phone's camera instead.";
+          fb.classList.remove('hidden');
+          return;
+        }
+      }
+      v.srcObject = vidStream;
+      await v.play().catch(() => {});
+      fb.classList.add('hidden');
+    }
+
+    function stopVidTracks() {
+      if (vidStream) { vidStream.getTracks().forEach(t => t.stop()); vidStream = null; }
+      const v = document.getElementById('vidVideo');
+      if (v) v.srcObject = null;
+    }
+
+    function stopVideoBooth() {
+      if (vidRecording) stopRecording(true);   // leaving mid-recording throws the clip away
+      vidCountingDown = false;
+      stopVidTracks();
+      if (vidRAF) { cancelAnimationFrame(vidRAF); vidRAF = null; }
+    }
+
+    function flipVidCamera() {
+      if (vidRecording || vidCountingDown) return;
+      vidFacing = vidFacing === 'user' ? 'environment' : 'user';
+      startVidStream();
+    }
+
+    function cycleVidTimer() {
+      if (vidRecording || vidCountingDown) return;
+      const i = VIDEO_TIMER_OPTIONS.indexOf(vidTimer);
+      vidTimer = VIDEO_TIMER_OPTIONS[(i + 1) % VIDEO_TIMER_OPTIONS.length];
+      updateVidTimerButton();
+    }
+
+    function updateVidTimerButton() {
+      const b = document.getElementById('vidTimerBtn');
+      b.textContent = vidTimer > 0 ? `⏱️ ${vidTimer}s` : '⏱️ Off';
+      b.classList.toggle('off', vidTimer === 0);
+    }
+
+    function setVidFilter(index, showTag) {
+      const n = VIDEO_FILTERS.length;
+      vidFilterIndex = ((index % n) + n) % n;
+      renderDots('vidFilterDots', n, vidFilterIndex);
+      if (showTag !== false) flashFilterTag('vidFilterTag', VIDEO_FILTERS[vidFilterIndex].label);
+    }
+
+    function buildFxPicker() {
+      const picker = document.getElementById('fxPicker');
+      picker.innerHTML = '';
+      VIDEO_EFFECTS.forEach(fx => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'tpl-chip' + (fx.id === vidEffect ? ' active' : '');
+        b.dataset.fx = fx.id;
+        b.textContent = fx.label;
+        b.onclick = () => {
+          vidEffect = fx.id;
+          vidParticles = [];
+          picker.querySelectorAll('.tpl-chip').forEach(c => c.classList.toggle('active', c.dataset.fx === vidEffect));
+          b.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' });
+        };
+        picker.appendChild(b);
+      });
+    }
+
+    // ---- per-frame drawing ----------------------------------------------
+    function vidRenderLoop(now) {
+      const page = document.getElementById('vidcamPage');
+      if (!page || page.classList.contains('hidden')) { vidRAF = null; return; }
+      const v = document.getElementById('vidVideo');
+      const c = document.getElementById('vidCanvas');
+
+      // Canvas follows the camera's shape (portrait on phones), capped at 1280px
+      if (v.videoWidth && !vidRecording) {
+        const sc = Math.min(1, 1280 / Math.max(v.videoWidth, v.videoHeight));
+        const W = Math.round(v.videoWidth * sc / 2) * 2, H = Math.round(v.videoHeight * sc / 2) * 2;
+        if (c.width !== W || c.height !== H) { c.width = W; c.height = H; vidParticles = []; }
+      }
+
+      const dt = vidLastT ? Math.min(0.1, (now - vidLastT) / 1000) : 0.016;
+      vidLastT = now;
+      drawVideoBoothFrame(c.getContext('2d'), c.width, c.height, now / 1000, dt);
+
+      if (vidRecording) {
+        const el = (performance.now() - vidRecStart) / 1000;
+        const secs = Math.min(VIDEO_MAX_SECONDS, Math.floor(el));
+        document.getElementById('vidRecBadge').textContent =
+          `● REC 0:${String(secs).padStart(2, '0')} / 0:${VIDEO_MAX_SECONDS}`;
+        document.querySelector('#vidProgress span').style.width = Math.min(100, el / VIDEO_MAX_SECONDS * 100) + '%';
+        if (el >= VIDEO_MAX_SECONDS) stopRecording(false);
+      }
+      vidRAF = requestAnimationFrame(vidRenderLoop);
+    }
+
+    function getVidScratch(w, h) {
+      if (!vidScratch) vidScratch = document.createElement('canvas');
+      if (vidScratch.width !== w || vidScratch.height !== h) { vidScratch.width = w; vidScratch.height = h; }
+      return vidScratch;
+    }
+
+    function drawVideoBoothFrame(ctx, w, h, t, dt) {
+      const v = document.getElementById('vidVideo');
+      const mirror = vidFacing === 'user';
+      const s = Math.min(w, h) / 720;
+
+      ctx.save();
+      ctx.fillStyle = '#000';
+      ctx.fillRect(0, 0, w, h);
+      if (vidEffect === 'squish') {
+        const k = Math.sin(t * 2.6);
+        ctx.translate(w / 2, h / 2);
+        ctx.scale(1 + 0.22 * k, 1 - 0.14 * k);
+        ctx.translate(-w / 2, -h / 2);
+      }
+      drawSourceCover(ctx, v, 0, 0, w, h, mirror);
+      ctx.restore();
+
+      if (vidEffect === 'twins') {
+        // left half mirrored onto the right half → symmetrical "twin" face
+        const half = Math.ceil(w / 2);
+        const sc = getVidScratch(half, h);
+        const sctx = sc.getContext('2d');
+        sctx.clearRect(0, 0, half, h);
+        sctx.drawImage(ctx.canvas, 0, 0, half, h, 0, 0, half, h);
+        ctx.save();
+        ctx.translate(w, 0);
+        ctx.scale(-1, 1);
+        ctx.drawImage(sc, 0, 0, half, h, 0, 0, half, h);
+        ctx.restore();
+      }
+
+      if (vidEffect === 'bigface') {
+        // magnifying bubble in the middle where faces usually are
+        const cx = w / 2, cy = h * 0.42, r = Math.min(w, h) * 0.36;
+        const z = 1.7 + 0.08 * Math.sin(t * 3);
+        const srcSize = (2 * r) / z;
+        const sc = getVidScratch(Math.ceil(srcSize), Math.ceil(srcSize));
+        const sctx = sc.getContext('2d');
+        sctx.clearRect(0, 0, sc.width, sc.height);
+        sctx.drawImage(ctx.canvas, cx - srcSize / 2, cy - srcSize / 2, srcSize, srcSize, 0, 0, sc.width, sc.height);
+        ctx.save();
+        ctx.beginPath();
+        ctx.arc(cx, cy, r, 0, Math.PI * 2);
+        ctx.clip();
+        ctx.drawImage(sc, 0, 0, sc.width, sc.height, cx - r, cy - r, 2 * r, 2 * r);
+        const shine = ctx.createRadialGradient(cx - r * 0.35, cy - r * 0.4, r * 0.05, cx, cy, r);
+        shine.addColorStop(0, 'rgba(255,255,255,0.18)');
+        shine.addColorStop(0.6, 'rgba(255,255,255,0)');
+        shine.addColorStop(1, 'rgba(0,0,0,0.25)');
+        ctx.fillStyle = shine;
+        ctx.fillRect(cx - r, cy - r, 2 * r, 2 * r);
+        ctx.restore();
+      }
+
+      applyVideoFilter(ctx, w, h, VIDEO_FILTERS[vidFilterIndex].id);
+
+      if (vidEffect === 'tv') drawOldTv(ctx, w, h, t, s);
+      if (vidEffect === 'hearts' || vidEffect === 'confetti' || vidEffect === 'petals') drawParticles(ctx, w, h, dt, vidEffect, s);
+      if (vidEffect === 'names') {
+        const g = ctx.createLinearGradient(0, h * 0.72, 0, h);
+        g.addColorStop(0, 'rgba(0,0,0,0)');
+        g.addColorStop(1, 'rgba(0,0,0,0.6)');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, h * 0.72, w, h * 0.28);
+        boothText(ctx, BOOTH_NAMES, w / 2, h - 105 * s, `${Math.round(72 * s)}px "Great Vibes", cursive`, '#ffffff');
+        boothText(ctx, boothSubline(), w / 2, h - 45 * s, `600 ${Math.round(24 * s)}px Montserrat, sans-serif`, 'rgba(255,255,255,0.85)');
+        drawParticles(ctx, w, h, dt, 'petals', s, 12);
+      }
+    }
+
+    // Colour filters done with blend modes (fast on every phone, no pixel loops)
+    function applyVideoFilter(ctx, w, h, id) {
+      if (id === 'none') return;
+      ctx.save();
+      const fill = (mode, color) => { ctx.globalCompositeOperation = mode; ctx.fillStyle = color; ctx.fillRect(0, 0, w, h); };
+      if (id === 'rosy')   { fill('soft-light', 'rgba(255, 120, 170, 0.55)'); fill('screen', 'rgba(255, 200, 220, 0.08)'); }
+      if (id === 'dreamy') { fill('screen', 'rgba(190, 170, 255, 0.22)'); fill('soft-light', 'rgba(255, 200, 240, 0.4)'); }
+      if (id === 'retro')  { fill('color', 'rgba(150, 105, 60, 0.45)'); fill('multiply', 'rgba(255, 230, 190, 0.35)'); }
+      if (id === 'cool')   { fill('soft-light', 'rgba(80, 150, 255, 0.55)'); }
+      if (id === 'bw')     { fill('saturation', '#808080'); fill('soft-light', 'rgba(255,255,255,0.12)'); }
+      ctx.restore();
+    }
+
+    function drawOldTv(ctx, w, h, t, s) {
+      ctx.save();
+      ctx.fillStyle = 'rgba(0,0,0,0.2)';
+      const step = Math.max(3, Math.round(4 * s));
+      for (let y = 0; y < h; y += step) ctx.fillRect(0, y, w, step * 0.4);
+      const by = ((t * 140) % (h + 120)) - 60;
+      ctx.fillStyle = 'rgba(255,255,255,0.07)';
+      ctx.fillRect(0, by, w, 50 * s);
+      ctx.fillStyle = 'rgba(255,255,255,0.35)';
+      for (let i = 0; i < 160; i++) ctx.fillRect(Math.random() * w, Math.random() * h, 1.5 * s, 1.5 * s);
+      const vg = ctx.createRadialGradient(w / 2, h / 2, Math.min(w, h) * 0.35, w / 2, h / 2, Math.max(w, h) * 0.7);
+      vg.addColorStop(0, 'rgba(0,0,0,0)');
+      vg.addColorStop(1, 'rgba(0,0,0,0.6)');
+      ctx.fillStyle = vg;
+      ctx.fillRect(0, 0, w, h);
+      ctx.restore();
+    }
+
+    function spawnParticle(kind, w, h, anywhere, s) {
+      const p = { kind, x: Math.random() * w, phase: Math.random() * 6.28, rot: Math.random() * 6.28 };
+      if (kind === 'hearts') {
+        p.y = anywhere ? Math.random() * h : h + 40 * s;
+        p.vy = -(60 + Math.random() * 80) * s;
+        p.vx = 0; p.sway = 30 * s; p.vr = 0;
+        p.size = (28 + Math.random() * 26) * s;
+        p.glyph = ['💖', '💕', '💗', '🤍', '💞'][Math.floor(Math.random() * 5)];
+      } else if (kind === 'confetti') {
+        p.y = anywhere ? Math.random() * h : -20 * s;
+        p.vy = (120 + Math.random() * 120) * s;
+        p.vx = (Math.random() - 0.5) * 40 * s; p.sway = 20 * s; p.vr = (Math.random() - 0.5) * 8;
+        p.size = (8 + Math.random() * 8) * s;
+        p.color = ['#f7b2c9', '#a9c9f2', '#ffe08a', '#c9b3ec', '#9be3c5', '#ffffff'][Math.floor(Math.random() * 6)];
+      } else {
+        p.y = anywhere ? Math.random() * h : -20 * s;
+        p.vy = (50 + Math.random() * 60) * s;
+        p.vx = 10 * s; p.sway = 40 * s; p.vr = (Math.random() - 0.5) * 2;
+        p.size = (9 + Math.random() * 7) * s;
+        p.color = Math.random() > 0.3 ? 'rgba(247, 178, 201, 0.9)' : 'rgba(255, 255, 255, 0.9)';
+      }
+      return p;
+    }
+
+    function drawParticles(ctx, w, h, dt, kind, s, count) {
+      const target = count || (kind === 'confetti' ? 80 : kind === 'hearts' ? 18 : 30);
+      vidParticles = vidParticles.filter(p => p.kind === kind);
+      while (vidParticles.length < target) vidParticles.push(spawnParticle(kind, w, h, true, s));
+      ctx.save();
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      vidParticles.forEach((p, i) => {
+        p.phase += dt * 2;
+        p.y += p.vy * dt;
+        p.x += (p.vx + Math.sin(p.phase) * p.sway) * dt;
+        p.rot += p.vr * dt;
+        const out = kind === 'hearts' ? p.y < -60 * s : p.y > h + 30 * s;
+        if (out) { vidParticles[i] = spawnParticle(kind, w, h, false, s); return; }
+        ctx.save();
+        ctx.translate(p.x, p.y);
+        ctx.rotate(p.rot);
+        if (kind === 'hearts') {
+          ctx.font = `${Math.round(p.size)}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`;
+          ctx.globalAlpha = Math.max(0, Math.min(1, p.y / (h * 0.35)));
+          ctx.fillText(p.glyph, 0, 0);
+        } else if (kind === 'confetti') {
+          ctx.fillStyle = p.color;
+          ctx.fillRect(-p.size / 2, -p.size / 4, p.size, p.size / 2);
+        } else {
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          ctx.ellipse(0, 0, p.size, p.size * 0.55, 0, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.restore();
+      });
+      ctx.restore();
+    }
+
+    // ---- recording ------------------------------------------------------
+    function pickRecorderMime() {
+      const options = [
+        'video/mp4;codecs=avc1.42E01E,mp4a.40.2',
+        'video/mp4;codecs=avc1,mp4a.40.2',
+        'video/mp4',
+        'video/webm;codecs=vp9,opus',
+        'video/webm;codecs=vp8,opus',
+        'video/webm'
+      ];
+      return options.find(t => MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t)) || '';
+    }
+
+    function setRecUI(on) {
+      document.getElementById('recBtn').classList.toggle('recording', on);
+      document.getElementById('vidRecBadge').classList.toggle('hidden', !on);
+      document.getElementById('vidFlipBtn').disabled = on;
+      document.getElementById('vidTimerBtn').disabled = on;
+      if (!on) document.querySelector('#vidProgress span').style.width = '0%';
+    }
+
+    function runOverlayCountdown(elId, seconds, stillOk) {
+      return new Promise(resolve => {
+        const el = document.getElementById(elId);
+        let c = seconds;
+        const show = () => { el.textContent = c; el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); };
+        el.classList.remove('hidden');
+        show();
+        const timer = setInterval(() => {
+          c--;
+          if (!stillOk()) { clearInterval(timer); el.classList.add('hidden'); resolve(false); return; }
+          if (c <= 0) { clearInterval(timer); el.classList.add('hidden'); resolve(true); }
+          else show();
+        }, 1000);
+      });
+    }
+
+    async function toggleRecording() {
+      if (vidCountingDown) return;
+      if (vidRecording) { stopRecording(false); return; }
+      if (!vidStream) return;
+      if (vidTimer > 0) {
+        vidCountingDown = true;
+        document.getElementById('vidFlipBtn').disabled = true;
+        document.getElementById('vidTimerBtn').disabled = true;
+        const ok = await runOverlayCountdown('vidCountdown', vidTimer,
+          () => vidCountingDown && !document.getElementById('vidcamPage').classList.contains('hidden'));
+        vidCountingDown = false;
+        document.getElementById('vidFlipBtn').disabled = false;
+        document.getElementById('vidTimerBtn').disabled = false;
+        if (!ok) return;
+      }
+      startRecording();
+    }
+
+    function startRecording() {
+      const canvas = document.getElementById('vidCanvas');
+      let stream;
+      try { stream = canvas.captureStream(30); }
+      catch (e) { showVidFallback("Recording isn't supported in this browser."); return; }
+      if (vidStream) vidStream.getAudioTracks().forEach(t => stream.addTrack(t));
+
+      const mime = pickRecorderMime();
+      const opts = { videoBitsPerSecond: VIDEO_BITRATE, audioBitsPerSecond: 128000 };
+      if (mime) opts.mimeType = mime;
+      try { vidRecorder = new MediaRecorder(stream, opts); }
+      catch (e) {
+        try { vidRecorder = new MediaRecorder(stream); }
+        catch (e2) { showVidFallback("Recording isn't supported in this browser."); return; }
+      }
+
+      const recorder = vidRecorder;
+      vidChunks = [];
+      vidDiscard = false;
+      recorder.ondataavailable = e => { if (e.data && e.data.size > 0) vidChunks.push(e.data); };
+      recorder.onstop = () => {
+        stream.getVideoTracks().forEach(t => t.stop());
+        if (vidDiscard) { vidChunks = []; return; }
+        finishVideoRecording(recorder.mimeType || mime);
+      };
+      recorder.start(1000);
+      vidRecording = true;
+      vidRecStart = performance.now();
+      setRecUI(true);
+    }
+
+    function stopRecording(discard) {
+      if (!vidRecording) return;
+      vidRecording = false;
+      vidDiscard = !!discard;
+      setRecUI(false);
+      try { vidRecorder.stop(); } catch (e) { console.warn(e); }
+    }
+
+    function showVidFallback(msg) {
+      document.getElementById('vidFallbackMsg').innerText = msg + " Use your phone's camera instead.";
+      document.getElementById('vidFallback').classList.remove('hidden');
+    }
+
+    function finishVideoRecording(mime) {
+      const type = (mime || 'video/webm').split(';')[0];
+      const blob = new Blob(vidChunks, { type });
+      vidChunks = [];
+      if (!blob.size) { alert("The recording came out empty. Please try again."); return; }
+      const ext = type.indexOf('mp4') !== -1 ? 'mp4' : 'webm';
+      try { localVideoFileObject = new File([blob], `video-note.${ext}`, { type }); }
+      catch (e) { localVideoFileObject = blob; }
+
+      const reader = new FileReader();
+      reader.onloadend = () => {
+        videoBlobBase64 = reader.result;
+        const prev = document.getElementById('videoPreview');
+        prev.ontimeupdate = null;
+        prev.src = URL.createObjectURL(blob);
+        navigateTo('videoPage');   // also turns the camera off
+      };
+      reader.readAsDataURL(blob);
+    }
+
+    // Guest switches apps mid-recording: keep what was recorded; camera off while away
+    document.addEventListener('visibilitychange', () => {
+      const page = document.getElementById('vidcamPage');
+      if (!page || page.classList.contains('hidden')) return;
+      if (document.hidden) {
+        vidCountingDown = false;
+        if (vidRecording) stopRecording(false);
+        stopVidTracks();
+      } else {
+        startVidStream();
+        if (!vidRAF) vidRAF = requestAnimationFrame(vidRenderLoop);
+      }
+    });
   </script>
 
 
