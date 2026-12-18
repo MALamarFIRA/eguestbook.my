@@ -828,6 +828,24 @@
     z-index: 8;
   }
 
+  .timer-btn {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    width: auto;
+    padding: 7px 12px;
+    font-size: 13px;
+    font-weight: 700;
+    border-radius: 20px;
+    background: rgba(0,0,0,0.7);
+    color: #ffffff;
+    border: none;
+    z-index: 7;
+    gap: 4px;
+  }
+  .timer-btn.off { background: rgba(255,255,255,0.9); color: #000000; }
+  .timer-btn:disabled { opacity: 0.4 !important; background: rgba(0,0,0,0.5) !important; }
+
   .shutter-row {
     display: flex;
     align-items: center;
@@ -1005,6 +1023,7 @@
       <canvas id="liveCanvas"></canvas>
       <video id="liveVideo" autoplay muted playsinline></video>
       <div id="shotCounter" class="shot-counter hidden"></div>
+      <button id="timerBtn" class="timer-btn" type="button" onclick="cycleBoothTimer()" aria-label="Countdown timer">⏱️ 3s</button>
       <div id="countdownOverlay" class="countdown-overlay hidden"></div>
       <div id="flashOverlay" class="flash-overlay"></div>
       <div id="camFallback" class="cam-fallback hidden">
@@ -2403,15 +2422,17 @@ function triggerGuestDownload(event) {
     const BOOTH_HASHTAG = "#MALamarFIRA";
     const BOOTH_DATE = "";            // e.g. "01 . 06 . 2027" — leave "" to hide
 
-    // 🖼️ OPTIONAL: your own designed background PNG for the kampung frames.
-    // Put the file in the SAME GitHub Pages folder as index.html (e.g. "kampung-strip.png").
+    // 🖼️ OPTIONAL: your own designed background PNG for the floral frames.
+    // Put the file in the SAME GitHub Pages folder as index.html (e.g. "floral-strip.png").
     // A file from another site (like Google Drive) will block the photo from saving.
-    // If left "" or it fails to load, a drawn kampung scene is used instead.
-    const KAMPUNG_STRIP_BG = "";      // 600 x 1800 px works best
-    const KAMPUNG_GRID_BG  = "";      // 1080 x 1350 px works best
+    // If left "" or it fails to load, the drawn pastel flower meadow is used instead.
+    const FLORAL_STRIP_BG = "";       // 600 x 1800 px works best
+    const FLORAL_GRID_BG  = "";       // 1080 x 1350 px works best
 
     const LIVE_PREVIEW_SCALE = 0.5;   // live preview draws at half size to stay smooth on phones
-    const COUNTDOWN_SECONDS = 3;
+    const TIMER_OPTIONS = [0, 3, 5];  // seconds; 0 = no countdown (snaps instantly)
+    const DEFAULT_TIMER = 3;          // what the timer button starts on
+    const NO_TIMER_GAP_MS = 1500;     // pause between shots on multi-photo frames when timer is Off
 
     // ---- Templates (add more by copying one of these) -------------------
     const PHOTO_TEMPLATES = [
@@ -2428,24 +2449,25 @@ function triggerGuestDownload(event) {
         }
       },
       {
-        id: 'strip', label: '🌴 1x3 Kampung', width: 600, height: 1800,
-        bgImage: KAMPUNG_STRIP_BG, slotBorder: { size: 10, color: '#ffffff' },
+        id: 'strip', label: '🌸 1x3 Floral', width: 600, height: 1800,
+        bgImage: FLORAL_STRIP_BG, slotBorder: { size: 10, color: '#ffffff' },
         slots: [
           { x: 40, y: 50,  w: 520, h: 430 },
           { x: 40, y: 510, w: 520, h: 430 },
           { x: 40, y: 970, w: 520, h: 430 }
         ],
         background(ctx, t) {
-          if (!drawBoothBgImage(ctx, t)) drawKampungScene(ctx, t.width, t.height, 1740, 200, 250);
+          if (!drawBoothBgImage(ctx, t)) drawPastelMeadow(ctx, t.width, t.height, 1620, 11);
         },
         foreground(ctx, t) {
-          boothText(ctx, BOOTH_NAMES, t.width / 2, 1452, '70px "Great Vibes", cursive', '#4a2c14', true);
-          boothText(ctx, boothSubline(), t.width / 2, 1505, '700 22px Montserrat, sans-serif', '#6b3e1f', true);
+          if (!boothBgCache[t.bgImage]) drawCornerBlooms(ctx, t, 1);
+          boothText(ctx, BOOTH_NAMES, t.width / 2, 1468, '70px "Great Vibes", cursive', '#5a3d5c', true);
+          boothText(ctx, boothSubline(), t.width / 2, 1522, '700 22px Montserrat, sans-serif', '#7a5c86', true);
         }
       },
       {
-        id: 'grid', label: '🏡 2x2 Kampung', width: 1080, height: 1350,
-        bgImage: KAMPUNG_GRID_BG, slotBorder: { size: 12, color: '#ffffff' },
+        id: 'grid', label: '💐 2x2 Floral', width: 1080, height: 1350,
+        bgImage: FLORAL_GRID_BG, slotBorder: { size: 12, color: '#ffffff' },
         slots: [
           { x: 60,  y: 40,  w: 460, h: 460 },
           { x: 560, y: 40,  w: 460, h: 460 },
@@ -2453,11 +2475,12 @@ function triggerGuestDownload(event) {
           { x: 560, y: 520, w: 460, h: 460 }
         ],
         background(ctx, t) {
-          if (!drawBoothBgImage(ctx, t)) drawKampungScene(ctx, t.width, t.height, 1300, 180, 250);
+          if (!drawBoothBgImage(ctx, t)) drawPastelMeadow(ctx, t.width, t.height, 1185, 23);
         },
         foreground(ctx, t) {
-          boothText(ctx, BOOTH_NAMES, t.width / 2, 1040, '86px "Great Vibes", cursive', '#4a2c14', true);
-          boothText(ctx, boothSubline(), t.width / 2, 1098, '700 28px Montserrat, sans-serif', '#6b3e1f', true);
+          if (!boothBgCache[t.bgImage]) drawCornerBlooms(ctx, t, 1.4);
+          boothText(ctx, BOOTH_NAMES, t.width / 2, 1060, '86px "Great Vibes", cursive', '#5a3d5c', true);
+          boothText(ctx, boothSubline(), t.width / 2, 1122, '700 28px Montserrat, sans-serif', '#7a5c86', true);
         }
       },
       {
@@ -2482,6 +2505,7 @@ function triggerGuestDownload(event) {
     let liveTemplate = PHOTO_TEMPLATES[0];
     let liveShots = [];                 // captured slot canvases
     let liveBusy = false;               // true while the countdown sequence runs
+    let liveTimer = DEFAULT_TIMER;      // countdown seconds (0 = off)
     let liveRAF = null;
     const boothBgCache = {};            // url -> loaded Image (or false if failed)
 
@@ -2557,183 +2581,220 @@ function triggerGuestDownload(event) {
       ctx.restore();
     }
 
-    // ---- Drawn kampung scene (used when no background PNG is set) --------
-    function drawKampungScene(ctx, w, h, groundY, houseW, treeH) {
-      const s = w / 600;
+    // ---- Drawn pastel flower meadow (used when no background PNG is set) ----
+    // Soft painted-storybook look: big fluffy clouds, pastel pink/blue sky,
+    // rolling hills and a meadow full of little blossoms.
 
-      // Sunset sky
+    function boothRandom(seed) {          // small seeded random so the art is identical every time
+      let a = seed >>> 0;
+      return function() {
+        a |= 0; a = a + 0x6D2B79F5 | 0;
+        let t = Math.imul(a ^ a >>> 15, 1 | a);
+        t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t;
+        return ((t ^ t >>> 14) >>> 0) / 4294967296;
+      };
+    }
+
+    const PASTEL_PETALS = ['#f7b2c9', '#f9c9d9', '#a9c9f2', '#c3d9f7', '#d8c4f0', '#ffffff', '#fbd5e3'];
+
+    function drawPastelMeadow(ctx, w, h, groundY, seed) {
+      const s = w / 600;
+      const rand = boothRandom(seed);
+
+      // Sky: pastel blue → lavender → blush pink near the horizon
       const sky = ctx.createLinearGradient(0, 0, 0, groundY);
-      sky.addColorStop(0, '#ffe8c7');
-      sky.addColorStop(0.6, '#ffc99a');
-      sky.addColorStop(1, '#f6a26f');
+      sky.addColorStop(0, '#b9d8f6');
+      sky.addColorStop(0.45, '#d9d6f5');
+      sky.addColorStop(0.8, '#f6d3e4');
+      sky.addColorStop(1, '#fde3ea');
       ctx.fillStyle = sky;
       ctx.fillRect(0, 0, w, h);
 
-      // Sun
-      ctx.fillStyle = 'rgba(255, 244, 214, 0.9)';
+      // Soft sunlight glow
+      const glow = ctx.createRadialGradient(w * 0.7, groundY - 260 * s, 10 * s, w * 0.7, groundY - 260 * s, 320 * s);
+      glow.addColorStop(0, 'rgba(255, 252, 240, 0.85)');
+      glow.addColorStop(1, 'rgba(255, 252, 240, 0)');
+      ctx.fillStyle = glow;
+      ctx.fillRect(0, 0, w, h);
+
+      // Big fluffy clouds, spread down the whole frame so they peek between photos
+      const cloudCount = Math.round(h / (170 * s));
+      for (let i = 0; i < cloudCount; i++) {
+        const cx = (i % 2 === 0 ? -40 : w + 40) * 1 + (i % 2 === 0 ? 1 : -1) * rand() * 140 * s;
+        const cy = 60 * s + (groundY - 200 * s) * (i / cloudCount) + rand() * 60 * s;
+        drawFluffyCloud(ctx, cx, cy, (0.8 + rand() * 0.7) * s, rand);
+      }
+      drawFluffyCloud(ctx, w * 0.28, groundY - 210 * s, 1.15 * s, rand);
+      drawFluffyCloud(ctx, w * 0.82, groundY - 175 * s, 0.9 * s, rand);
+
+      // Distant powder-blue hills
+      ctx.fillStyle = '#b4cdea';
       ctx.beginPath();
-      ctx.arc(w * 0.78, groundY - 120 * s, 46 * s, 0, Math.PI * 2);
+      ctx.moveTo(0, groundY - 40 * s);
+      ctx.bezierCurveTo(w * 0.2, groundY - 120 * s, w * 0.38, groundY - 50 * s, w * 0.52, groundY - 85 * s);
+      ctx.bezierCurveTo(w * 0.68, groundY - 125 * s, w * 0.86, groundY - 60 * s, w, groundY - 95 * s);
+      ctx.lineTo(w, h); ctx.lineTo(0, h); ctx.closePath();
       ctx.fill();
 
-      // Far hills
-      ctx.fillStyle = '#8fb87a';
+      // Mint middle hills
+      ctx.fillStyle = '#bfe3cf';
       ctx.beginPath();
-      ctx.moveTo(0, groundY);
-      ctx.bezierCurveTo(w * 0.2, groundY - 90 * s, w * 0.4, groundY - 30 * s, w * 0.55, groundY - 60 * s);
-      ctx.bezierCurveTo(w * 0.72, groundY - 95 * s, w * 0.88, groundY - 40 * s, w, groundY - 70 * s);
-      ctx.lineTo(w, groundY);
-      ctx.closePath();
+      ctx.moveTo(0, groundY - 5 * s);
+      ctx.bezierCurveTo(w * 0.25, groundY - 70 * s, w * 0.5, groundY + 10 * s, w * 0.7, groundY - 35 * s);
+      ctx.bezierCurveTo(w * 0.85, groundY - 65 * s, w * 0.95, groundY - 30 * s, w, groundY - 40 * s);
+      ctx.lineTo(w, h); ctx.lineTo(0, h); ctx.closePath();
       ctx.fill();
 
-      // Padi field
-      ctx.fillStyle = '#5f9e3f';
-      ctx.fillRect(0, groundY, w, h - groundY);
-      ctx.strokeStyle = 'rgba(214, 232, 120, 0.55)';
-      ctx.lineWidth = 3 * s;
-      for (let yy = groundY + 10 * s; yy < h; yy += 14 * s) {
+      // Front meadow with a soft gradient
+      const meadow = ctx.createLinearGradient(0, groundY, 0, h);
+      meadow.addColorStop(0, '#a8dbb6');
+      meadow.addColorStop(1, '#86c79c');
+      ctx.fillStyle = meadow;
+      ctx.beginPath();
+      ctx.moveTo(0, groundY + 25 * s);
+      ctx.bezierCurveTo(w * 0.3, groundY - 10 * s, w * 0.65, groundY + 40 * s, w, groundY + 10 * s);
+      ctx.lineTo(w, h); ctx.lineTo(0, h); ctx.closePath();
+      ctx.fill();
+
+      // Grass strokes
+      ctx.strokeStyle = 'rgba(96, 170, 120, 0.5)';
+      ctx.lineWidth = 1.6 * s;
+      ctx.lineCap = 'round';
+      for (let i = 0; i < 160; i++) {
+        const gx = rand() * w, gy = groundY + 30 * s + rand() * (h - groundY - 30 * s);
+        const len = (6 + rand() * 10) * s * (0.6 + (gy - groundY) / (h - groundY));
         ctx.beginPath();
-        ctx.moveTo(0, yy);
-        ctx.lineTo(w, yy);
+        ctx.moveTo(gx, gy);
+        ctx.quadraticCurveTo(gx + 2 * s, gy - len * 0.6, gx + (rand() - 0.5) * 6 * s, gy - len);
         ctx.stroke();
       }
 
-      // Rumah kampung in the middle
-      drawRumahKampung(ctx, w / 2, groundY, houseW, s);
-
-      // Coconut trees framing both sides
-      drawCoconutTree(ctx, w * 0.12, groundY + 6 * s, treeH, -28 * s, s);
-      drawCoconutTree(ctx, w * 0.88, groundY + 6 * s, treeH * 0.92, 30 * s, s);
-
-    }
-
-    function drawRumahKampung(ctx, cx, groundY, hw, s) {
-      const bodyW = hw, bodyH = hw * 0.45, stiltH = hw * 0.22, roofH = hw * 0.35;
-      const bodyX = cx - bodyW / 2, bodyY = groundY - stiltH - bodyH;
-
-      // Stilts
-      ctx.fillStyle = '#5b3a1e';
-      for (let i = 0; i < 5; i++) {
-        ctx.fillRect(bodyX + 6 * s + i * (bodyW - 18 * s) / 4, bodyY + bodyH, 6 * s, stiltH);
+      // Scattered blossoms — smaller near the horizon, bigger in front
+      for (let i = 0; i < 140; i++) {
+        const fy = groundY + 30 * s + Math.pow(rand(), 0.8) * (h - groundY - 30 * s);
+        const depth = (fy - groundY) / (h - groundY);
+        const fx = rand() * w;
+        const r = (2.5 + depth * 8 + rand() * 2) * s;
+        drawBlossom(ctx, fx, fy, r, PASTEL_PETALS[Math.floor(rand() * PASTEL_PETALS.length)], rand() * Math.PI);
       }
 
-      // Wooden walls + planks
-      ctx.fillStyle = '#b9824f';
-      ctx.fillRect(bodyX, bodyY, bodyW, bodyH);
-      ctx.strokeStyle = 'rgba(91, 58, 30, 0.45)';
-      ctx.lineWidth = 1.5 * s;
-      for (let px = bodyX + 10 * s; px < bodyX + bodyW; px += 10 * s) {
+      // Tall cosmos-style flowers framing both lower corners
+      drawFlowerStem(ctx, w * 0.06, h, 170 * s, -10 * s, 16 * s, '#f7b2c9', rand);
+      drawFlowerStem(ctx, w * 0.14, h, 120 * s, 12 * s, 12 * s, '#a9c9f2', rand);
+      drawFlowerStem(ctx, w * 0.94, h, 160 * s, 10 * s, 15 * s, '#a9c9f2', rand);
+      drawFlowerStem(ctx, w * 0.86, h, 115 * s, -12 * s, 12 * s, '#f9c9d9', rand);
+
+      // Drifting petals across the whole frame
+      for (let i = 0; i < Math.round(h / (14 * s)); i++) {
+        const px = rand() * w, py = rand() * groundY;
+        ctx.save();
+        ctx.translate(px, py);
+        ctx.rotate(rand() * Math.PI);
+        ctx.fillStyle = rand() > 0.5 ? 'rgba(247, 178, 201, 0.75)' : 'rgba(169, 201, 242, 0.7)';
         ctx.beginPath();
-        ctx.moveTo(px, bodyY);
-        ctx.lineTo(px, bodyY + bodyH);
-        ctx.stroke();
-      }
-
-      // Windows (two shutters + door)
-      ctx.fillStyle = '#4a2c14';
-      const winW = bodyW * 0.16, winH = bodyH * 0.5, winY = bodyY + bodyH * 0.22;
-      ctx.fillRect(bodyX + bodyW * 0.1, winY, winW, winH);
-      ctx.fillRect(bodyX + bodyW * 0.74, winY, winW, winH);
-      ctx.fillStyle = '#ffd38a';
-      ctx.fillRect(bodyX + bodyW * 0.1 + 3 * s, winY + 3 * s, winW - 6 * s, winH - 6 * s);
-      ctx.fillRect(bodyX + bodyW * 0.74 + 3 * s, winY + 3 * s, winW - 6 * s, winH - 6 * s);
-      ctx.fillStyle = '#4a2c14';
-      ctx.fillRect(cx - bodyW * 0.08, bodyY + bodyH * 0.2, bodyW * 0.16, bodyH * 0.8);
-
-      // Stairs
-      ctx.strokeStyle = '#5b3a1e';
-      ctx.lineWidth = 3 * s;
-      for (let i = 1; i <= 3; i++) {
-        const sy = bodyY + bodyH + (stiltH / 4) * i;
-        ctx.beginPath();
-        ctx.moveTo(cx - bodyW * 0.1, sy);
-        ctx.lineTo(cx + bodyW * 0.1, sy);
-        ctx.stroke();
-      }
-
-      // Pitched roof with overhang
-      const over = hw * 0.12;
-      ctx.fillStyle = '#7a2e1b';
-      ctx.beginPath();
-      ctx.moveTo(bodyX - over, bodyY + 4 * s);
-      ctx.lineTo(cx, bodyY - roofH);
-      ctx.lineTo(bodyX + bodyW + over, bodyY + 4 * s);
-      ctx.closePath();
-      ctx.fill();
-
-      // Gable decoration (tebar layar)
-      ctx.fillStyle = '#e6b57e';
-      ctx.beginPath();
-      ctx.moveTo(cx - roofH * 0.55, bodyY - 2 * s);
-      ctx.lineTo(cx, bodyY - roofH * 0.8);
-      ctx.lineTo(cx + roofH * 0.55, bodyY - 2 * s);
-      ctx.closePath();
-      ctx.fill();
-      ctx.strokeStyle = '#7a2e1b';
-      ctx.lineWidth = 1.5 * s;
-      for (let i = 1; i < 4; i++) {
-        ctx.beginPath();
-        ctx.moveTo(cx, bodyY - roofH * 0.8);
-        ctx.lineTo(cx - roofH * 0.55 + i * roofH * 0.275, bodyY - 2 * s);
-        ctx.stroke();
+        ctx.ellipse(0, 0, 5 * s, 2.6 * s, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
       }
     }
 
-    function drawCoconutTree(ctx, baseX, baseY, height, lean, s) {
+    function drawFluffyCloud(ctx, cx, cy, sc, rand) {
+      const puffs = [
+        [-70, 10, 38], [-35, -12, 48], [10, -28, 58], [55, -8, 46], [90, 12, 34], [20, 14, 44], [-20, 18, 40]
+      ];
+      // pink-lilac shadow underneath
+      ctx.fillStyle = 'rgba(228, 196, 226, 0.75)';
+      puffs.forEach(([dx, dy, r]) => {
+        ctx.beginPath(); ctx.arc(cx + dx * sc, cy + (dy + 10) * sc, r * sc, 0, Math.PI * 2); ctx.fill();
+      });
+      // white body
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.95)';
+      puffs.forEach(([dx, dy, r]) => {
+        ctx.beginPath(); ctx.arc(cx + dx * sc, cy + dy * sc, r * sc, 0, Math.PI * 2); ctx.fill();
+      });
+      // warm highlight on top
+      ctx.fillStyle = 'rgba(255, 246, 236, 0.9)';
+      puffs.slice(1, 4).forEach(([dx, dy, r]) => {
+        ctx.beginPath(); ctx.arc(cx + (dx - 6) * sc, cy + (dy - 10) * sc, r * 0.55 * sc, 0, Math.PI * 2); ctx.fill();
+      });
+    }
+
+    function drawBlossom(ctx, x, y, r, color, rot) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(rot);
+      ctx.fillStyle = color;
+      for (let p = 0; p < 5; p++) {
+        ctx.rotate((Math.PI * 2) / 5);
+        ctx.beginPath();
+        ctx.ellipse(0, -r * 0.62, r * 0.42, r * 0.62, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.fillStyle = '#ffe08a';
+      ctx.beginPath();
+      ctx.arc(0, 0, r * 0.3, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function drawFlowerStem(ctx, baseX, baseY, height, lean, bloomR, color, rand) {
       const topX = baseX + lean, topY = baseY - height;
       ctx.save();
+      ctx.strokeStyle = '#6fae7f';
+      ctx.lineWidth = Math.max(2, bloomR * 0.18);
       ctx.lineCap = 'round';
-
-      // Trunk
-      ctx.strokeStyle = '#7a5230';
-      ctx.lineWidth = 12 * s;
       ctx.beginPath();
       ctx.moveTo(baseX, baseY);
-      ctx.quadraticCurveTo(baseX - lean * 0.3, baseY - height * 0.55, topX, topY);
+      ctx.quadraticCurveTo(baseX - lean * 0.4, baseY - height * 0.5, topX, topY);
       ctx.stroke();
-
-      // Fronds
-      const angles = [-170, -140, -112, -85, -58, -30, -5, 165];
-      angles.forEach(deg => {
-        const a = deg * Math.PI / 180;
-        const L = 95 * s;
-        const tipX = topX + Math.cos(a) * L;
-        const tipY = topY + Math.sin(a) * L + L * 0.45;
-        const midX = topX + Math.cos(a) * L * 0.5;
-        const midY = topY + Math.sin(a) * L * 0.5 - 6 * s;
-        const nx = -Math.sin(a) * 9 * s, ny = Math.cos(a) * 9 * s;
-        ctx.fillStyle = '#2f7d32';
+      // two leaves
+      ctx.fillStyle = '#8cc79a';
+      [0.35, 0.6].forEach((t, i) => {
+        const lx = baseX + (topX - baseX) * t, ly = baseY - height * t;
         ctx.beginPath();
-        ctx.moveTo(topX, topY);
-        ctx.quadraticCurveTo(midX + nx, midY + ny, tipX, tipY);
-        ctx.quadraticCurveTo(midX - nx, midY - ny, topX, topY);
-        ctx.fill();
-        ctx.strokeStyle = '#1f5e23';
-        ctx.lineWidth = 1.5 * s;
-        ctx.beginPath();
-        ctx.moveTo(topX, topY);
-        ctx.quadraticCurveTo(midX, midY, tipX, tipY);
-        ctx.stroke();
-      });
-
-      // Coconuts
-      ctx.fillStyle = '#6b4423';
-      [[-6, 8], [6, 9], [0, 15]].forEach(([dx, dy]) => {
-        ctx.beginPath();
-        ctx.arc(topX + dx * s, topY + dy * s, 6 * s, 0, Math.PI * 2);
+        ctx.ellipse(lx + (i ? 1 : -1) * bloomR * 0.5, ly, bloomR * 0.55, bloomR * 0.2, (i ? -0.5 : 0.5), 0, Math.PI * 2);
         ctx.fill();
       });
+      drawBlossom(ctx, topX, topY, bloomR, color, rand() * Math.PI);
       ctx.restore();
+    }
+
+    // Little bouquets that overlap the photo corners (drawn above the photos)
+    function drawCornerBlooms(ctx, t, sc) {
+      const first = t.slots[0], last = t.slots[t.slots.length - 1];
+      const cluster = (x, y) => {
+        drawBlossom(ctx, x, y, 22 * sc, '#f7b2c9', 0.2);
+        drawBlossom(ctx, x + 26 * sc, y + 10 * sc, 15 * sc, '#a9c9f2', 0.8);
+        drawBlossom(ctx, x + 6 * sc, y + 28 * sc, 13 * sc, '#ffffff', 1.4);
+        drawBlossom(ctx, x - 20 * sc, y + 16 * sc, 11 * sc, '#d8c4f0', 0.5);
+      };
+      cluster(first.x + 6 * sc, first.y + 4 * sc);
+      cluster(last.x + last.w - 18 * sc, last.y + last.h - 26 * sc);
     }
 
     // ---- Compose one frame of a template ----------------------------------
     // sources[i] = { kind: 'shot', el } | { kind: 'live' } | { kind: 'pending' }
+    // Background art is drawn once per frame-type and reused (keeps the live preview smooth)
+    const templateBgCache = {};
+    function getTemplateBackground(tpl) {
+      const key = tpl.id + '|' + (tpl.bgImage && boothBgCache[tpl.bgImage] ? 'img' : 'drawn');
+      if (!templateBgCache[key]) {
+        const c = document.createElement('canvas');
+        c.width = tpl.width;
+        c.height = tpl.height;
+        tpl.background(c.getContext('2d'), tpl);
+        templateBgCache[key] = c;
+      }
+      return templateBgCache[key];
+    }
+
     function renderTemplate(ctx, tpl, scale, sources) {
       const video = document.getElementById('liveVideo');
       const mirror = liveFacing === 'user';
       ctx.save();
       ctx.setTransform(scale, 0, 0, scale, 0, 0);
       ctx.clearRect(0, 0, tpl.width, tpl.height);
-      tpl.background(ctx, tpl);
+      ctx.drawImage(getTemplateBackground(tpl), 0, 0, tpl.width, tpl.height);
 
       tpl.slots.forEach((slot, i) => {
         if (tpl.slotBorder) {
@@ -2822,6 +2883,7 @@ function triggerGuestDownload(event) {
       ensureBoothFonts();
       buildTemplatePicker();
       selectTemplate(liveTemplate.id);
+      updateTimerButton();
       startLiveStream();
       if (!liveRAF) liveRAF = requestAnimationFrame(liveRenderLoop);
     }
@@ -2900,6 +2962,7 @@ function triggerGuestDownload(event) {
     function setLiveControlsDisabled(disabled) {
       document.getElementById('shutterBtn').disabled = disabled;
       document.getElementById('flipCamBtn').disabled = disabled;
+      document.getElementById('timerBtn').disabled = disabled;
       document.querySelectorAll('#tplPicker .tpl-chip').forEach(b => b.disabled = disabled);
     }
 
@@ -2923,6 +2986,36 @@ function triggerGuestDownload(event) {
           else show();
         }, 1000);
       });
+    }
+
+    function boothNextShotPause() {
+      return new Promise(resolve => {
+        const el = document.getElementById('countdownOverlay');
+        el.style.fontSize = '54px';
+        el.textContent = 'Next! ✨';
+        el.classList.remove('hidden', 'pop');
+        void el.offsetWidth;
+        el.classList.add('pop');
+        setTimeout(() => {
+          el.classList.add('hidden');
+          el.style.fontSize = '';
+          resolve(liveBusy);
+        }, NO_TIMER_GAP_MS);
+      });
+    }
+
+    function cycleBoothTimer() {
+      if (liveBusy) return;
+      const idx = TIMER_OPTIONS.indexOf(liveTimer);
+      liveTimer = TIMER_OPTIONS[(idx + 1) % TIMER_OPTIONS.length];
+      updateTimerButton();
+    }
+
+    function updateTimerButton() {
+      const btn = document.getElementById('timerBtn');
+      if (!btn) return;
+      btn.textContent = liveTimer > 0 ? `⏱️ ${liveTimer}s` : '⏱️ Off';
+      btn.classList.toggle('off', liveTimer === 0);
     }
 
     function boothFlash() {
@@ -2957,7 +3050,12 @@ function triggerGuestDownload(event) {
           counter.textContent = `Shot ${i + 1} of ${total}`;
           counter.classList.remove('hidden');
         }
-        const ok = await runBoothCountdown(COUNTDOWN_SECONDS);
+        let ok = true;
+        if (liveTimer > 0) {
+          ok = await runBoothCountdown(liveTimer);
+        } else if (i > 0) {
+          ok = await boothNextShotPause();       // no countdown: short "next!" breather between shots
+        }
         if (!ok || !liveBusy) return;          // guest left the page mid-sequence
         liveShots.push(grabSlotFrame(tpl.slots[i]));
         boothFlash();
