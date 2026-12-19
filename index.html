@@ -1189,99 +1189,606 @@
   @media (max-height: 640px) {
     .vid-stage { height: clamp(220px, calc(100vh - 350px), 500px); height: clamp(220px, calc(100dvh - 350px), 500px); }
   }
+
+  /* =====================================================================
+     👑 MAROON & GOLD WEDDING THEME — every page fits one screen
+     ===================================================================== */
+  :root {
+    --maroon: #6e1120;
+    --maroon-deep: #3f0710;
+    --maroon-soft: #8a1d2e;
+    --gold: #c9a24a;
+    --gold-light: #ead6a0;
+    --gold-deep: #a8822c;
+    --cream: #fbf5ea;
+    --ink: #2b1418;
+    --gold-grad: linear-gradient(180deg, #e0c272 0%, #c59f47 55%, #a8822c 100%);
+    --page-bg: radial-gradient(140% 90% at 50% -10%, #8f1b2d 0%, #5a0c18 45%, #33050c 100%);
+  }
+
+  html, body { height: 100%; }
+  body {
+    padding: 0 !important;
+    margin: 0;
+    overflow: hidden;
+    font-family: Montserrat, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    color: var(--cream);
+    background: #4a0a14 var(--page-bg) no-repeat fixed;
+  }
+  /* thin gold frame around the whole screen */
+  body::before {
+    content: '';
+    position: fixed;
+    top: calc(env(safe-area-inset-top, 0px) + 7px);
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 7px);
+    left: 7px;
+    right: 7px;
+    border: 1px solid rgba(201, 162, 74, 0.35);
+    border-radius: 22px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* ---- page shell: exactly one screen tall ---- */
+  .app-screen {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    max-width: 480px;
+    height: 100vh;
+    height: 100dvh;
+    min-height: 0 !important;
+    margin: 0 auto;
+    padding: calc(env(safe-area-inset-top, 0px) + 20px) 20px calc(env(safe-area-inset-bottom, 0px) + 16px);
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    gap: clamp(8px, 1.5vh, 14px);
+    overflow-x: hidden;
+    overflow-y: auto;           /* safety net only — layouts are sized to fit */
+    scrollbar-width: none;
+    text-align: center;
+  }
+  .app-screen::-webkit-scrollbar { display: none; }
+  @media (min-width: 768px) { .app-screen { max-width: 520px; } }
+
+  h1 {
+    font-family: Cinzel, Georgia, serif;
+    color: var(--gold-light);
+    font-weight: 700;
+    font-size: clamp(19px, 5.4vw, 25px);
+    letter-spacing: 1.5px;
+    line-height: 1.2;
+    margin: 0;
+  }
+  p {
+    color: rgba(251, 245, 234, 0.72);
+    font-size: clamp(12px, 3.3vw, 14px);
+    font-weight: 400;
+    line-height: 1.4;
+    margin: 0;
+  }
+  .page-head { flex: 0 0 auto; display: flex; flex-direction: column; align-items: center; gap: 3px; }
+  .page-head h1::after {
+    content: '';
+    display: block;
+    width: 64px;
+    height: 1px;
+    margin: 7px auto 2px;
+    background: linear-gradient(90deg, transparent, var(--gold), transparent);
+  }
+
+  /* ---- buttons ---- */
+  button {
+    font-family: Montserrat, sans-serif;
+    background: var(--gold-grad);
+    color: var(--maroon-deep);
+    border: none;
+    border-radius: 14px;
+    font-weight: 700;
+    letter-spacing: 0.3px;
+    min-height: 46px;
+    padding: 12px 16px;
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+  }
+  button:disabled {
+    background: rgba(255, 255, 255, 0.12) !important;
+    color: rgba(251, 245, 234, 0.5) !important;
+    box-shadow: none !important;
+  }
+  .menu-btn { background: transparent; color: var(--gold-light); border: 1.5px solid var(--gold); box-shadow: none; }
+  .danger-btn { background: rgba(255, 255, 255, 0.06); color: var(--cream); border: 1px solid rgba(201, 162, 74, 0.55); box-shadow: none; }
+  .text-link {
+    background: none;
+    color: var(--gold-light);
+    text-decoration: none;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+    min-height: 34px;
+    padding: 6px 12px;
+    margin: 0;
+    align-self: center;
+    box-shadow: none;
+    width: auto;
+    flex: 0 0 auto;
+  }
+  .icon-btn {
+    width: 38px;
+    height: 38px;
+    min-height: 38px;
+    padding: 0;
+    border-radius: 50%;
+    background: transparent;
+    border: 1px solid rgba(201, 162, 74, 0.6);
+    color: var(--gold-light);
+    box-shadow: none;
+    font-size: 15px;
+    flex: 0 0 auto;
+  }
+  .btn-row { display: grid; grid-template-columns: 1fr 1.7fr; gap: 10px; flex: 0 0 auto; }
+  .btn-row button { white-space: nowrap; font-size: clamp(13px, 3.9vw, 16px); padding: 12px 10px; gap: 6px; margin: 0; }
+
+  /* ---- inputs ---- */
+  input[type="text"], textarea {
+    background: var(--cream);
+    color: var(--ink);
+    border: 1.5px solid var(--gold);
+    border-radius: 14px;
+    font-family: Montserrat, sans-serif;
+    font-weight: 600;
+    padding: 12px 14px;
+    box-shadow: inset 0 2px 6px rgba(63, 7, 16, 0.08);
+  }
+  input::placeholder, textarea::placeholder { color: rgba(110, 17, 32, 0.45); font-weight: 500; }
+  input[type="text"]:focus, textarea:focus { border-color: var(--gold-light); box-shadow: 0 0 0 3px rgba(201, 162, 74, 0.3); }
+  textarea { min-height: 0; max-height: none; height: clamp(54px, 8.5vh, 80px); flex: 0 0 auto; margin: 0 !important; }
+
+  /* ---- shared ornaments ---- */
+  .eyebrow {
+    font-family: Cinzel, Georgia, serif;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    font-size: clamp(10px, 2.7vw, 12px);
+    color: var(--gold);
+    font-weight: 500;
+  }
+  .couple-script {
+    font-family: 'Great Vibes', cursive;
+    color: var(--gold-light);
+    font-size: clamp(36px, 10vw, 46px);
+    line-height: 1.15;
+    text-shadow: 0 2px 14px rgba(0, 0, 0, 0.3);
+  }
+  .couple-script.big { font-size: clamp(38px, min(11vw, 7vh), 60px); }
+  .ornament { display: flex; align-items: center; gap: 10px; width: 70%; color: var(--gold); font-size: 12px; }
+  .ornament::before, .ornament::after { content: ''; flex: 1; height: 1px; background: linear-gradient(90deg, transparent, var(--gold)); }
+  .ornament::after { background: linear-gradient(90deg, var(--gold), transparent); }
+
+  /* ---- name gate ---- */
+  .gate-overlay { background: #4a0a14 var(--page-bg); padding: 20px; }
+  .gate-card {
+    width: 100%;
+    max-width: 380px;
+    padding: clamp(24px, 5vh, 40px) 24px;
+    border-radius: 26px;
+    background: linear-gradient(180deg, rgba(251, 245, 234, 0.07), rgba(251, 245, 234, 0.02));
+    border: 1px solid rgba(201, 162, 74, 0.5);
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.35);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: clamp(10px, 2vh, 16px);
+    text-align: center;
+  }
+  .monogram {
+    width: 86px;
+    height: 86px;
+    border-radius: 50%;
+    border: 1.5px solid var(--gold);
+    box-shadow: inset 0 0 0 5px rgba(201, 162, 74, 0.14);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Great Vibes', cursive;
+    color: var(--gold-light);
+    font-size: 34px;
+  }
+  .monogram i { font-style: normal; font-size: 22px; margin: 0 2px; color: var(--gold); }
+  .gate-card .action-container { gap: 10px; margin-top: 4px; }
+
+  /* ---- welcome ---- */
+  #welcomePage { gap: clamp(8px, 1.6vh, 14px); }
+  .topbar { display: flex; align-items: center; justify-content: space-between; flex: 0 0 auto; padding: 0 2px; }
+  .greeting {
+    font-family: Montserrat, sans-serif !important;
+    font-size: 12px !important;
+    letter-spacing: 2px !important;
+    text-transform: uppercase;
+    color: var(--gold) !important;
+    font-weight: 700 !important;
+    text-align: left;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .hero { flex: 0 0 auto; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+  .hero-sub { font-size: 11.5px; letter-spacing: 2px; color: rgba(234, 214, 160, 0.85); text-transform: uppercase; font-weight: 600; }
+  .glass-container.hero-photo {
+    flex: 1 1 0;
+    min-height: 100px;
+    max-height: none;
+    margin: 0;
+    padding: 5px;
+    border-radius: 200px 200px 18px 18px;
+    border: 1.5px solid var(--gold);
+    background: rgba(0, 0, 0, 0.18);
+    box-shadow: 0 14px 30px rgba(0, 0, 0, 0.3);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+  .hero-photo .welcome-img { width: 100%; height: 100%; object-fit: cover; border-radius: 195px 195px 14px 14px; }
+  .menu-list { flex: 0 0 auto; gap: clamp(6px, 1.1vh, 10px); }
+  .menu-item {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 12px;
+    text-align: left;
+    background: var(--cream);
+    color: var(--maroon);
+    border: 1px solid var(--gold);
+    border-radius: 16px;
+    padding: 0 14px;
+    min-height: clamp(48px, 7vh, 60px);
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.22);
+  }
+  .mi-icon {
+    width: 36px;
+    height: 36px;
+    flex: 0 0 36px;
+    border-radius: 50%;
+    background: var(--maroon);
+    color: var(--gold-light);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 15px;
+  }
+  .mi-text { flex: 1; display: flex; flex-direction: column; line-height: 1.25; }
+  .mi-text b { font-size: 14.5px; font-weight: 700; color: var(--maroon); }
+  .mi-text small { font-size: 11px; font-weight: 500; color: rgba(110, 17, 32, 0.62); }
+  .mi-arrow { color: var(--gold-deep); font-size: 24px; font-weight: 400; line-height: 1; }
+  .album-link {
+    background: transparent;
+    border: 1.5px solid var(--gold);
+    color: var(--gold-light);
+    box-shadow: none;
+    border-radius: 999px;
+    min-height: 44px;
+    gap: 8px;
+  }
+  .deadline-banner {
+    background: rgba(0, 0, 0, 0.25);
+    border: 1px solid var(--gold);
+    color: var(--gold-light);
+    border-radius: 14px;
+    padding: 12px;
+    font-size: 12.5px;
+    font-weight: 600;
+    line-height: 1.45;
+  }
+
+  /* ---- camera page ---- */
+  .screen-center-hub { flex: 1 1 0; min-height: 0; width: 100%; max-width: none; margin: 0; gap: 12px; justify-content: center; }
+  .source-select { gap: 12px !important; width: 100%; }
+  .big-choice {
+    display: flex;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 14px;
+    text-align: left;
+    min-height: clamp(70px, 11vh, 92px);
+    padding: 0 18px;
+    border-radius: 18px;
+  }
+  .big-choice i { font-size: 24px; width: 30px; text-align: center; }
+  .big-choice span { display: flex; flex-direction: column; line-height: 1.3; }
+  .big-choice b { font-size: 15.5px; }
+  .big-choice small { font-size: 11.5px; font-weight: 500; opacity: 0.75; }
+  .big-choice.alt { background: var(--cream); color: var(--maroon); border: 1px solid var(--gold); }
+  .workflow { display: flex; flex-direction: column; flex: 1 1 0; min-height: 0; width: 100%; gap: clamp(8px, 1.4vh, 12px); }
+  .swipe-preview {
+    flex: 1 1 0;
+    height: auto;
+    min-height: 140px;
+    background: rgba(0, 0, 0, 0.25);
+    border: 1px solid rgba(201, 162, 74, 0.45);
+    border-radius: 18px;
+  }
+  .status { flex: 0 0 auto; margin: 0; color: var(--gold-light); font-size: 13px; }
+  .status:empty { display: none; }
+
+  /* ---- photo + video booths ---- */
+  #livecamPage, #vidcamPage { gap: clamp(6px, 1.2vh, 12px); }
+  .livecam-stage {
+    flex: 1 1 0;
+    height: auto !important;
+    min-height: 170px;
+    background: rgba(0, 0, 0, 0.3);
+    border: 1px solid rgba(201, 162, 74, 0.4);
+    border-radius: 18px;
+  }
+  .tpl-picker { flex: 0 0 auto; padding: 2px; }
+  .tpl-picker > :first-child { margin-left: auto; }
+  .tpl-picker > :last-child { margin-right: auto; }
+  .tpl-chip {
+    background: transparent;
+    color: var(--cream);
+    border: 1px solid rgba(201, 162, 74, 0.55);
+    box-shadow: none;
+    min-height: 36px;
+    padding: 6px 14px;
+    font-size: 12.5px;
+  }
+  .tpl-chip.active { background: var(--gold-grad); color: var(--maroon-deep); border-color: transparent; }
+  .shutter-row { flex: 0 0 auto; }
+  .shutter-btn {
+    width: clamp(60px, 9vh, 76px);
+    height: clamp(60px, 9vh, 76px);
+    min-height: 0;
+    padding: 0;
+    background: transparent;
+    border: 4px solid var(--gold);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+  }
+  .shutter-btn::after { background: var(--cream); inset: 5px; }
+  .shutter-btn.rec::after { background: #d64545; }
+  .round-btn {
+    width: 48px;
+    height: 48px;
+    min-height: 48px;
+    padding: 0;
+    font-size: 18px;
+    background: rgba(255, 255, 255, 0.06);
+    color: var(--gold-light);
+    border: 1px solid rgba(201, 162, 74, 0.6);
+    box-shadow: none;
+  }
+  .timer-btn { background: rgba(63, 7, 16, 0.78); color: var(--gold-light); border: 1px solid rgba(201, 162, 74, 0.55); box-shadow: none; min-height: 34px; }
+  .timer-btn.off { background: rgba(251, 245, 234, 0.92); color: var(--maroon); }
+  .zoom-pills { flex: 0 0 auto; background: rgba(0, 0, 0, 0.28); border: 1px solid rgba(201, 162, 74, 0.35); }
+  .zoom-pills button { color: var(--gold-light); }
+  .zoom-pills button.active { background: var(--gold); color: var(--maroon-deep); }
+  .cam-fallback { background: rgba(63, 7, 16, 0.97); }
+  .cam-fallback p { color: var(--cream) !important; }
+  .shot-counter { background: rgba(63, 7, 16, 0.85); color: var(--gold-light); border: 1px solid rgba(201, 162, 74, 0.5); }
+
+  /* ---- video review ---- */
+  .video-review {
+    flex: 1 1 0;
+    min-height: 150px;
+    margin: 0;
+    align-items: center;
+    background: #000;
+    border: 1px solid rgba(201, 162, 74, 0.45);
+    border-radius: 18px;
+  }
+  .video-review video { width: 100%; height: 100%; max-height: none; object-fit: contain; }
+
+  /* ---- write a wish ---- */
+  .note-paper {
+    flex: 1 1 0;
+    min-height: 140px;
+    display: flex;
+    padding: 12px 16px;
+    border-radius: 18px;
+    border: 1px solid var(--gold);
+    background-color: var(--cream);
+    background-image: repeating-linear-gradient(to bottom, transparent 0, transparent 31px, rgba(201, 162, 74, 0.28) 31px, rgba(201, 162, 74, 0.28) 32px);
+    background-position: 0 14px;
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.25);
+  }
+  .note-paper textarea {
+    flex: 1;
+    height: auto;
+    border: none;
+    background: transparent;
+    box-shadow: none;
+    padding: 0;
+    font-weight: 500;
+    font-size: 16px;
+    line-height: 32px;
+    color: var(--ink);
+  }
+  .note-paper textarea:focus { box-shadow: none; }
+
+  /* ---- guestbook feed: header stays, photos scroll inside ---- */
+  .album-view-container {
+    position: relative;
+    z-index: 1;
+    height: 100vh;
+    height: 100dvh;
+    max-width: 1000px;
+    margin: 0 auto;
+    padding: calc(env(safe-area-inset-top, 0px) + 16px) 14px 0;
+    overflow: hidden !important;
+    display: flex;
+    flex-direction: column;
+  }
+  .album-head {
+    flex: 0 0 auto;
+    display: grid;
+    grid-template-columns: 40px 1fr 40px;
+    align-items: center;
+    gap: 8px;
+    padding: 2px 6px 10px;
+    text-align: center;
+  }
+  .album-head .icon-btn { font-size: 24px; line-height: 1; padding-bottom: 3px; }
+  .album-head p { font-size: 12px; }
+  .album-grid {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding: 6px 6px calc(env(safe-area-inset-bottom, 0px) + 24px);
+    scrollbar-width: none;
+  }
+  .album-grid::-webkit-scrollbar { display: none; }
+  .album-grid > p { color: var(--gold-light) !important; }
+  .album-card { background: var(--cream); border: 1px solid rgba(201, 162, 74, 0.6); border-radius: 12px; box-shadow: 0 6px 14px rgba(0, 0, 0, 0.25); }
+  .album-card .media-window { background: #eadfcd; }
+  .card-info { background: var(--cream); }
+  .card-info h4 { color: var(--maroon); }
+  .card-info p { color: rgba(43, 20, 24, 0.7); }
+  .text-only-card .card-info h4 { font-family: 'Great Vibes', cursive; font-weight: 400; font-size: 22px; }
+  .expand-btn { background: var(--maroon); color: var(--gold-light); }
+  .play-badge { background: rgba(110, 17, 32, 0.85); color: var(--gold-light); }
+  .media-loader { color: var(--maroon); }
+
+  /* ---- viewer ---- */
+  .modal-overlay { background: rgba(30, 4, 9, 0.88); }
+  .modal-content { background: var(--cream); }
+  .modal-content::after { border: 2px solid var(--gold); }
+  .modal-media img.fg-media, .modal-media video.fg-media { max-height: 52vh; max-height: 52dvh; }
+  .modal-body { background: var(--cream); max-height: 22vh; padding: 14px 18px; }
+  .modal-body h3 { color: var(--maroon); font-family: Cinzel, Georgia, serif; font-size: 18px; }
+  .modal-body p { color: rgba(43, 20, 24, 0.75); font-size: 14px; }
+  .modal-close {
+    background: var(--maroon);
+    color: var(--gold-light);
+    border-top: 1px solid var(--gold);
+    border-radius: 0;
+    box-shadow: none;
+    min-height: 46px;
+    letter-spacing: 1px;
+  }
+  #modalDownloadBtn { background: var(--gold-grad); color: var(--maroon-deep); border: none; margin-top: 14px; }
+  .nav-arrow-btn { background: rgba(251, 245, 234, 0.12); color: var(--gold-light); border: 1px solid rgba(201, 162, 74, 0.6); min-height: 0; }
+  @media (max-width: 560px) { .nav-arrow-btn { background: rgba(63, 7, 16, 0.85); } }
+
+  /* ---- upload screen ---- */
+  .upload-shield {
+    position: fixed;
+    inset: 0;
+    z-index: 999999;
+    background: rgba(30, 4, 9, 0.72);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+  }
+  .shield-card {
+    background: var(--cream);
+    border: 1px solid var(--gold);
+    border-radius: 22px;
+    padding: 30px 36px;
+    max-width: 85%;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    box-shadow: 0 20px 40px rgba(0, 0, 0, 0.35);
+  }
+  .shield-card h3 { margin: 16px 0 0; color: var(--maroon); font-family: Cinzel, Georgia, serif; font-size: 17px; line-height: 1.4; }
+  .shield-card p { margin-top: 6px; color: rgba(43, 20, 24, 0.7); font-size: 13px; }
+  .shield-loader-ring { border-color: rgba(201, 162, 74, 0.3); border-top-color: var(--maroon); }
+
+  /* very short screens: tighten everything a little more */
+  @media (max-height: 620px) {
+    .app-screen { padding-top: calc(env(safe-area-inset-top, 0px) + 14px); padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 10px); }
+    .menu-item { min-height: 46px; }
+    .mi-text small { display: none; }
+    .page-head p { display: none; }
+  }
   </style>
 </head>
 <body>
 
   <div id="initialGate" class="gate-overlay">
-    <div class="app-screen" style="justify-content: center; gap: 20px;">
-      <div>
-        <h1>Welcome!</h1>
-        <p style="margin-bottom: 0;">Please enter your name to view and share memories.</p>
-      </div>
-      
+    <div class="gate-card">
+      <div class="monogram"><span>A</span><i>&amp;</i><span>M</span></div>
+      <p class="eyebrow">The Wedding of</p>
+      <div class="couple-script">Akmal &amp; Musfirah</div>
+      <div class="ornament"><span>✦</span></div>
+      <p class="gate-text">Please enter your name to view and share memories.</p>
       <div class="action-container">
-        <input type="text" id="globalName" placeholder="Type your name here..." autocomplete="name" required>
+        <input type="text" id="globalName" placeholder="Your name" autocomplete="name" required>
         <button id="gateSubmitBtn" onclick="submitInitialGate()">Enter Guestbook</button>
       </div>
     </div>
   </div>
 
-  <div id="welcomePage" class="app-screen" style="width: 100%; display: flex; flex-direction: column; justify-content: space-between;">
-    <div style="text-align: center; margin-bottom: 24px;">
-      <div style="display: flex; align-items: center; justify-content: center; gap: 8px; margin-bottom: 8px;">
-        <h1 id="personalizedGreeting" style="margin: 0; font-size: 16px; text-transform: uppercase; letter-spacing: 1px; color: var(--text-muted); font-weight: 700;">
-          Wedding Guestbook
-        </h1>
-        <span style="color: var(--border-color); font-size: 12px; opacity: 0.5;">|</span>
-        <button class="text-link" style="margin: 0; padding: 4px; font-size: 14px; text-decoration: none; border: none; background: transparent; cursor: pointer;" onclick="enableNameChange()">
-          ✏️
-        </button>
-      </div>
-      
-      <p style="font-size: 28px; color: #000000; font-weight: 800; margin-bottom: 8px; letter-spacing: -0.5px; line-height: 1.2;">
-        Welcome to Our Wedding
-      </p>
-  
-      <div style="font-family: 'Great Vibes', cursive !important; font-size: 28px; font-style: italic; font-weight: 500; color: #1a202c; margin-bottom: 12px; display: inline-block; padding-bottom: 4px; border-bottom: 1px dashed var(--border-color);">
-        Akmal & Musfirah
-      </div>
-  
-      <p style="font-size: 14px; color: var(--text-muted); max-width: 85%; margin: 0 auto; line-height: 1.5;">
-        Please share your blessings and memories with us today.
-      </p>
+  <div id="welcomePage" class="app-screen">
+    <div class="topbar">
+      <h1 id="personalizedGreeting" class="greeting">Wedding Guestbook</h1>
+      <button class="icon-btn" onclick="enableNameChange()" aria-label="Change name"><i class="fa-solid fa-pen"></i></button>
     </div>
-    
-    <div class="glass-container" style="width: 100%; max-height: 240px; margin-bottom: 28px; border-radius: 20px; overflow: hidden; box-shadow: 0 8px 24px rgba(0,0,0,0.06); border: 1px solid rgba(0,0,0,0.05);">
-      <img class="welcome-img" src="https://lh3.googleusercontent.com/d/1w-vRs2hl2YtY1IqRdBLrVzoHdJgtVxPO" alt="Wedding Picture" style="width: 100%; height: 100%; object-fit: cover; display: block;">
+
+    <div class="hero">
+      <p class="eyebrow">Welcome to the wedding of</p>
+      <div class="couple-script big">Akmal &amp; Musfirah</div>
+      <p id="welcomeSub" class="hero-sub">#MALamarFIRA</p>
     </div>
-    
-    <div class="action-container" style="width: 100%; display: flex; flex-direction: column; gap: 12px;">
-      <button onclick="openFeature('camera')" style="width: 100%; display: flex; align-items: center; justify-content: space-between; padding: 18px 24px; background: var(--card-bg); border: 1px solid var(--border-color); border-radius: 16px; font-size: 15px; font-weight: 600; color: var(--text-main); box-shadow: 0 4px 12px rgba(0,0,0,0.03); transition: all 0.2s ease; cursor: pointer;">
-        <span>📸 Start Camera / Upload</span>
-        <span style="opacity: 0.5; font-weight: 400;">➔</span>
+
+    <div class="glass-container hero-photo">
+      <img class="welcome-img" src="https://lh3.googleusercontent.com/d/1w-vRs2hl2YtY1IqRdBLrVzoHdJgtVxPO" alt="Akmal &amp; Musfirah">
+    </div>
+
+    <div class="action-container menu-list">
+      <button class="menu-item" onclick="openFeature('camera')">
+        <span class="mi-icon"><i class="fa-solid fa-camera-retro"></i></span>
+        <span class="mi-text"><b>Photo Booth</b><small>Snap with frames or upload a photo</small></span>
+        <span class="mi-arrow">›</span>
       </button>
-      
-      <button class="menu-btn" onclick="openFeature('video')" style="width: 100%; display: flex; align-items: center; justify-content: space-between; padding: 18px 24px; background: var(--card-bg); border: 1px solid var(--border-color); border-radius: 16px; font-size: 15px; font-weight: 600; color: var(--text-main); box-shadow: 0 4px 12px rgba(0,0,0,0.03); transition: all 0.2s ease; cursor: pointer;">
-        <span>🎥 Record a Video Note <small style="font-weight: 400; opacity: 0.6; font-size: 11px;">(Max 30s)</small></span>
-        <span style="opacity: 0.5; font-weight: 400;">➔</span>
+      <button class="menu-item" onclick="openFeature('video')">
+        <span class="mi-icon"><i class="fa-solid fa-video"></i></span>
+        <span class="mi-text"><b>Video Message</b><small>Record up to 30 seconds</small></span>
+        <span class="mi-arrow">›</span>
       </button>
-      
-      <button class="menu-btn" onclick="openFeature('note')" style="width: 100%; display: flex; align-items: center; justify-content: space-between; padding: 18px 24px; background: var(--card-bg); border: 1px solid var(--border-color); border-radius: 16px; font-size: 15px; font-weight: 600; color: var(--text-main); box-shadow: 0 4px 12px rgba(0,0,0,0.03); transition: all 0.2s ease; cursor: pointer;">
-        <span>✍️ Write a Note</span>
-        <span style="opacity: 0.5; font-weight: 400;">➔</span>
+      <button class="menu-item" onclick="openFeature('note')">
+        <span class="mi-icon"><i class="fa-solid fa-feather-pointed"></i></span>
+        <span class="mi-text"><b>Write a Wish</b><small>Leave your blessings</small></span>
+        <span class="mi-arrow">›</span>
       </button>
 
-      <div id="deadlineLockBanner" class="hidden" style="text-align: center; padding: 16px 20px; background: #fee2e2; border: 1px solid #fca5a5; border-radius: 14px; margin: 0 auto 20px auto; color: #991b1b; font-weight: 600; font-size: 13px; line-height: 1.5; max-width: 90%; box-sizing: border-box;">
-        🔒 Submissions for Akmal & Musfirah's guestbook are now closed. Thank you for celebrating with us!
+      <div id="deadlineLockBanner" class="hidden deadline-banner">
+        🔒 Submissions for Akmal &amp; Musfirah's guestbook are now closed. Thank you for celebrating with us!
       </div>
-      
-      <button class="text-link" onclick="navigateTo('albumPage'); loadAlbum();" style="align-self: center; display: flex; align-items: center; justify-content: center; padding: 12px 24px; margin-top: 12px; border: none; border-radius: 100px; font-size: 15px; font-weight: 700; color: #000000; box-shadow: 0 4px 14px rgba(0,0,0,0.15); transition: all 0.2s ease; cursor: pointer;">
-        View Guestbook Album ➔
+
+      <button class="album-link" onclick="navigateTo('albumPage'); loadAlbum();">
+        <i class="fa-regular fa-images"></i> View Guestbook Album
       </button>
     </div>
   </div>
 
-  <div id="cameraPage" class="app-screen hidden" style="display: flex; flex-direction: column; min-height: 80vh;">
-    
-    <div style="width: 100%;">
-      <h1>Capture Moment</h1>
-      <p>Choose an action below to add your photo memory.</p>
+  <div id="cameraPage" class="app-screen hidden">
+    <div class="page-head">
+      <h1>Capture a Moment</h1>
+      <p>Add your photo memory</p>
     </div>
-    
+
     <input type="file" id="cameraInput" accept="image/*" capture="environment" style="display:none;" onchange="previewImage('cameraInput')">
     <input type="file" id="albumInput" accept="image/jpeg, image/png" style="display:none;" onchange="previewImage('albumInput')">
-    
+
     <div class="screen-center-hub">
-      
-      <div id="sourceSelection" class="action-container" style="width: 100%; display: flex; flex-direction: column; gap: 12px; margin: 0;">
-        <button onclick="openLiveCamera()" style="width: 100%;">📸 Snap Live Photo</button>
-        <button class="menu-btn" onclick="document.getElementById('albumInput').click()" style="width: 100%;">🖼️ Open Photo Album</button>
-        <button class="text-link" style="margin-top: 8px; align-self: center;" onclick="navigateTo('welcomePage')">← Back to Menu</button>
+
+      <div id="sourceSelection" class="action-container source-select">
+        <button class="big-choice" onclick="openLiveCamera()">
+          <i class="fa-solid fa-camera-retro"></i>
+          <span><b>Snap Live Photo</b><small>Photo booth frames &amp; themes</small></span>
+        </button>
+        <button class="big-choice alt" onclick="document.getElementById('albumInput').click()">
+          <i class="fa-regular fa-images"></i>
+          <span><b>Open Photo Album</b><small>Choose from your gallery</small></span>
+        </button>
+        <button class="text-link" onclick="navigateTo('welcomePage')">← Back to Menu</button>
       </div>
-      
-      <div id="photoWorkflow" class="hidden" style="width:100%; display: flex; flex-direction: column; gap: 14px; margin: 0;">
-        
+
+      <div id="photoWorkflow" class="hidden workflow">
         <div id="photoPreviewHolder" class="swipe-preview">
           <img id="imagePreview" alt="Your photo" draggable="false">
           <button type="button" class="swipe-arrow left" onclick="stepPhotoFilter(-1)" aria-label="Previous filter">‹</button>
@@ -1291,24 +1798,24 @@
           <div id="filterDots" class="filter-dots"></div>
         </div>
 
-        <textarea id="photoWishes" placeholder="Write your sweet wishes here... (Optional)" style="margin: 2px 0; width: 100%; min-height: 70px; box-sizing: border-box;"></textarea>
-        
-        <div class="action-container" style="gap: 8px; width: 100%;">
+        <textarea id="photoWishes" rows="2" placeholder="Write your sweet wishes... (optional)"></textarea>
+
+        <div class="btn-row">
+          <button id="photoChangeBtn" class="danger-btn" onclick="resetPhotoWorkflow()">↺ Change</button>
           <button id="photoSubmitBtn" onclick="uploadPhotoPost()">🎉 Share to Album</button>
-          <button id="photoChangeBtn" class="danger-btn" onclick="resetPhotoWorkflow()">🔄 Change Photo</button>
         </div>
-        
-        <button id="photoNoteBackBtn" class="text-link" style="margin-top: 4px; align-self: center;" onclick="navigateTo('welcomePage')">← Back to Menu</button>
+
+        <button id="photoNoteBackBtn" class="text-link" onclick="navigateTo('welcomePage')">← Back to Menu</button>
       </div>
 
     </div>
-    
+
     <div id="cameraStatus" class="status"></div>
   </div>
 
   <!-- 📸 LIVE PHOTO BOOTH PAGE -->
   <div id="livecamPage" class="app-screen hidden">
-    <div style="width: 100%;">
+    <div class="page-head">
       <h1>Photo Booth</h1>
       <p style="margin-bottom: 0;">Pick a frame · swipe for themes · snap! ✨</p>
     </div>
@@ -1343,7 +1850,7 @@
 
   <!-- 🎥 VIDEO BOOTH PAGE (live filters + fun effects while recording) -->
   <div id="vidcamPage" class="app-screen hidden">
-    <div style="width: 100%;">
+    <div class="page-head">
       <h1>Video Booth</h1>
       <p style="margin-bottom: 0;">Swipe for filters · pinch to zoom · tap to show controls</p>
     </div>
@@ -1383,53 +1890,53 @@
   </div>
 
   <div id="videoPage" class="app-screen hidden">
-    <div>
-      <h1>Video Guestbook</h1>
-      <p>Review your video clip below and share it!</p>
+    <div class="page-head">
+      <h1>Your Video Message</h1>
+      <p>Review your clip and share it</p>
     </div>
-    
+
     <input type="file" id="videoFileInput" accept="video/*" capture="user" style="display:none;" onchange="previewVideoFile()">
 
-    <div id="videoWorkflow" style="width: 100%; display: flex; flex-direction: column; overflow:hidden;">
+    <div id="videoWorkflow" class="workflow">
       <div id="videoPreviewHolder" class="video-review">
         <video id="videoPreview" autoplay muted loop playsinline controls></video>
       </div>
-      <textarea id="videoWishes" placeholder="Write a short note or caption here... (Optional)" style="margin: 6px 0; width: 100%;"></textarea>
-      <div class="action-container">
+      <textarea id="videoWishes" rows="2" placeholder="Add a short caption... (optional)"></textarea>
+      <div class="btn-row">
+        <button id="videoRetakeBtn" class="danger-btn" onclick="openVideoBooth()">↺ Retake</button>
         <button id="videoSubmitBtn" onclick="uploadVideoPost()">🚀 Submit Video</button>
-        <button id="videoRetakeBtn" class="danger-btn" onclick="openVideoBooth()">🔄 Retake Video</button>
       </div>
-      <button id="videoNoteBackBtn" class="text-link" style="margin-top: 8px; align-self: center;" onclick="navigateTo('welcomePage')">← Back to Menu</button>
+      <button id="videoNoteBackBtn" class="text-link" onclick="navigateTo('welcomePage')">← Back to Menu</button>
     </div>
-    
+
     <div id="videoStatus" class="status"></div>
   </div>
 
-  <div id="notePage" class="app-screen hidden" style="display: flex; flex-direction: column; min-height: 80vh;">
-    
-    <div style="width: 100%;">
-      <h1>Write a Note</h1>
-      <p>Leave your wedding blessings or love notes here.</p>
+  <div id="notePage" class="app-screen hidden">
+    <div class="page-head">
+      <h1>Write a Wish</h1>
+      <p>Leave your blessings for the newlyweds</p>
     </div>
-    
-    <div class="screen-center-hub">
-      <textarea id="writtenNote" placeholder="Write something beautiful for the newlyweds..." style="width: 100%; height: 150px; max-height: 180px; box-sizing: border-box; resize: none; margin: 0;"></textarea>
-      
-      <div class="action-container" style="margin: 0; width: 100%;">
-        <button id="noteSubmitBtn" onclick="uploadTextPost()">Submit Note</button>
+
+    <div class="workflow">
+      <div class="note-paper">
+        <textarea id="writtenNote" placeholder="Write something beautiful for Akmal &amp; Musfirah..."></textarea>
       </div>
-      
-      <button id="writeNoteBackBtn" class="text-link" style="margin: 4px 0 0 0; align-self: center;" onclick="navigateTo('welcomePage')">← Back to Menu</button>
+      <button id="noteSubmitBtn" onclick="uploadTextPost()">💌 Send My Wishes</button>
+      <button id="writeNoteBackBtn" class="text-link" onclick="navigateTo('welcomePage')">← Back to Menu</button>
     </div>
-    
+
     <div id="noteStatus" class="status"></div>
   </div>
 
   <div id="albumPage" class="album-view-container hidden">
-    <div style="text-align: center; padding: 12px 0 6px 0;">
-      <h1>Guestbook Feed</h1>
-      <p style="margin-bottom: 8px;">Beautiful moments shared by loved ones.</p>
-      <button class="menu-btn" style="padding: 10px; font-size: 15px; border-radius: 12px; max-width: 340px; margin: 0 auto;" onclick="navigateTo('welcomePage')">← Back to Main Menu</button>
+    <div class="album-head">
+      <button class="icon-btn" onclick="navigateTo('welcomePage')" aria-label="Back to menu">‹</button>
+      <div>
+        <h1>Guestbook</h1>
+        <p>Moments shared by loved ones</p>
+      </div>
+      <span></span>
     </div>
     <div id="albumGrid" class="album-grid">Loading memories...</div>
   </div>
@@ -1454,7 +1961,7 @@
               </div>
 
               <button class="modal-close" onclick="closeModal()">
-                  Close Panel ✕
+                  Close
               </button>
 
           </div>
@@ -2655,7 +3162,9 @@ function triggerGuestDownload(event) {
     }
 
     document.addEventListener('DOMContentLoaded', () => {
-      
+      const welcomeSub = document.getElementById('welcomeSub');
+      if (welcomeSub) welcomeSub.textContent = [BOOTH_DATE, BOOTH_HASHTAG].filter(Boolean).join('  ·  ');
+
       // ⏳ 1. DEADLINE TRACKER: Toggle visibility profiles based on wedding date status
       if (typeof isPastDeadline === "function" && isPastDeadline()) {
         // Reveal our predefined native warning message banner cleanly
@@ -4416,37 +4925,12 @@ function triggerGuestDownload(event) {
   </script>
 
 
-  <div id="uploadShieldModal" style="
-    display: none !important; 
-    position: fixed !important; 
-    top: 0 !important; 
-    left: 0 !important; 
-    width: 100vw !important; 
-    height: 100vh !important; 
-    background: rgba(255, 255, 255, 0.6) !important; 
-    backdrop-filter: blur(12px) !important; 
-    -webkit-backdrop-filter: blur(12px) !important; 
-    z-index: 999999 !important; 
-    align-items: center !important; 
-    justify-content: center !important; 
-    flex-direction: column !important;
-  ">
-  <div style="
-    background: #ffffff !important; 
-    padding: 35px 45px !important; 
-    border-radius: 24px !important; 
-    box-shadow: 0 20px 40px rgba(0,0,0,0.15) !important; 
-    text-align: center !important;
-    max-width: 85% !important;
-    display: flex !important;
-    flex-direction: column !important;
-    align-items: center !important;
-  ">
-    <div class="shield-loader-ring" style="margin-bottom: 20px !important;"></div>
-    
-    <h3 id="shieldStatusHeader" style="margin: 0 !important; color: #1a202c !important; font-family: -apple-system, sans-serif !important; font-size: 19px !important; font-weight: 700 !important; line-height: 1.4 !important;">Uploading your memory...</h3>
-    <p style="margin: 8px 0 0 0 !important; color: #4a5568 !important; font-family: -apple-system, sans-serif !important; font-size: 13px !important;">Please keep this page open.</p>
+  <div id="uploadShieldModal" class="upload-shield" style="display: none !important;">
+    <div class="shield-card">
+      <div class="shield-loader-ring"></div>
+      <h3 id="shieldStatusHeader">Uploading your memory...</h3>
+      <p>Please keep this page open.</p>
+    </div>
   </div>
-</div>
 </body>
 </html>
