@@ -3349,8 +3349,9 @@ function triggerGuestDownload(event) {
     }
 
 
-    // ⏳ WEDDING EVENT DUE DATE CONFIGURATION (Year, Month Index (0-11), Day, Hour, Minute)
-    const DUE_DATE = new Date(2027, 5, 1, 17, 59);
+    // ⏳ SUBMISSIONS CLOSE — after this, guests can still view the album but can't add anything.
+    // Same format as OPEN_DATE: 'YEAR-MONTH-DAYTHOUR:MINUTE:00+08:00' (Malaysia time, 24-hour clock).
+    const DUE_DATE = new Date('2027-05-01T17:30:00+08:00');
 
     // 🕙 UPLOADS OPEN — guests can explore before this, but can't upload until it arrives.
     // Written in Malaysia time (+08:00) so it's the same moment for guests anywhere.
