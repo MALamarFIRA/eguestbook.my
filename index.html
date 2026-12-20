@@ -1775,6 +1775,41 @@
   .notice-count:empty { display: none; }
   .notice-card button { width: 100%; margin-top: 6px; }
 
+  /* ---- Terms & Conditions note above "Enter Guestbook" ---- */
+  .terms-note {
+    margin: 0;
+    font-size: 11px;
+    line-height: 1.4;
+    text-align: center;
+    color: rgba(43, 20, 24, 0.62);
+  }
+  .gate-card .terms-note { color: inherit; opacity: 0.75; }
+  .terms-link {
+    all: unset;
+    cursor: pointer;
+    color: var(--gold);
+    font-weight: 600;
+    text-decoration: underline;
+    text-underline-offset: 2px;
+  }
+  .terms-card { max-height: min(86dvh, 640px); }
+  .terms-list {
+    margin: 0;
+    padding: 0 2px 0 18px;
+    text-align: left;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    min-height: 0;
+    flex: 1 1 auto;
+    color: rgba(43, 20, 24, 0.8);
+    font-size: 12.5px;
+    line-height: 1.5;
+  }
+  .terms-list li { margin-bottom: 7px; }
+  .terms-list li::marker { color: var(--gold); }
+  .terms-list b { color: var(--maroon); }
+  .terms-card .terms-foot { font-size: 11.5px; margin: 0; }
+
   /* shutter pulses while a frame waits for a manual snap */
   .shutter-btn.ready { animation: shutterPulse 1.1s ease-in-out infinite; }
   @keyframes shutterPulse {
@@ -1803,6 +1838,7 @@
       <p class="gate-text">Please enter your name to view and share memories.</p>
       <div class="action-container">
         <input type="text" id="globalName" placeholder="Your name" autocomplete="name" required>
+        <p class="terms-note">By entering, you agree to our <button type="button" class="terms-link" onclick="openTerms()">Terms &amp; Conditions</button></p>
         <button id="gateSubmitBtn" onclick="submitInitialGate()">Enter Guestbook</button>
       </div>
     </div>
@@ -3541,6 +3577,13 @@ function triggerGuestDownload(event) {
       return 'Opens in ' + parts.join(' · ');
     }
 
+    // Terms & Conditions popup (no tick box; entering the guestbook means agreeing)
+    function openTerms() { document.getElementById('termsModal').classList.remove('hidden'); }
+    function closeTerms() { document.getElementById('termsModal').classList.add('hidden'); }
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape' && !document.getElementById('termsModal').classList.contains('hidden')) closeTerms();
+    });
+
     let notOpenTimer = null;
     function showNotOpenPopup() {
       document.getElementById('notOpenDate').textContent = OPEN_DATE_LABEL;
@@ -5266,6 +5309,26 @@ function triggerGuestDownload(event) {
       <p>Uploads open on <b id="notOpenDate">1 May 2027, 10:00 AM</b>.<br>Feel free to explore the booth until then. We can't wait to see your memories! 💕</p>
       <div id="notOpenCountdown" class="notice-count"></div>
       <button onclick="closeNotOpen()">Okay, got it</button>
+    </div>
+  </div>
+
+  <div id="termsModal" class="notice-overlay hidden" onclick="closeTerms()">
+    <div class="notice-card terms-card" onclick="event.stopPropagation()" role="dialog" aria-modal="true" aria-labelledby="termsTitle">
+      <div class="notice-icon"><i class="fa-solid fa-scroll"></i></div>
+      <p class="eyebrow">Before you share</p>
+      <h3 id="termsTitle">Terms &amp; Conditions</h3>
+      <div class="ornament"><span>✦</span></div>
+      <ol class="terms-list">
+        <li><b>Shared with everyone.</b> All photos, videos, notes and voice recordings you upload appear in the Guestbook Album, where other guests can see, watch and listen to them.</li>
+        <li><b>For the couple.</b> Akmal &amp; Musfirah may keep, download and share your uploads as part of their wedding memories, including with family and friends.</li>
+        <li><b>Your name is shown.</b> The name you enter appears beside everything you share.</li>
+        <li><b>Share only what's yours.</b> Upload only content you took or have the right to share, and only include people who are happy to be seen.</li>
+        <li><b>Keep it kind.</b> Please keep everything respectful and family-friendly. The couple may remove anything unsuitable.</li>
+        <li><b>Saved by other guests.</b> Other guests may be able to save or screenshot what they see in the album.</li>
+        <li><b>Changed your mind?</b> Contact Akmal or Musfirah and they can remove your upload.</li>
+      </ol>
+      <p class="terms-foot">By tapping <b>Enter Guestbook</b>, you agree to these terms. 💕</p>
+      <button onclick="closeTerms()">Okay, got it</button>
     </div>
   </div>
 
