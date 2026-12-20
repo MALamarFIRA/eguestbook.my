@@ -1791,33 +1791,11 @@
   .album-scroll::-webkit-scrollbar { display: none; }
   .album-grid { flex: none; height: auto; min-height: 0; overflow: visible; padding: 0; }
 
-  /* ---- album: scroll hint + auto-play tag ---- */
-  .album-hint {
-    position: absolute;
-    left: 50%;
-    bottom: calc(env(safe-area-inset-bottom, 0px) + 18px);
-    transform: translateX(-50%);
-    z-index: 5;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 9px 16px;
-    border-radius: 999px;
-    background: rgba(63, 7, 16, 0.9);
-    border: 1px solid var(--gold);
-    color: var(--gold-light);
-    font-size: 12.5px;
-    font-weight: 600;
-    letter-spacing: 0.3px;
-    white-space: nowrap;
-    pointer-events: none;
-    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
-    transition: opacity 0.5s;
-  }
-  .album-hint.fade { opacity: 0; }
-  .album-hint.auto { background: rgba(251, 245, 234, 0.92); color: var(--maroon); font-size: 11.5px; }
-  .album-hint .bounce { display: inline-block; font-size: 18px; line-height: 0.6; animation: hintBounce 1s ease-in-out infinite; }
-  @keyframes hintBounce { 0%, 100% { transform: translateY(-2px); } 50% { transform: translateY(4px); } }
+  /* ---- album: real columns, all starting level at the top ---- */
+  .album-grid { display: flex; align-items: flex-start; gap: 8px; columns: auto; column-gap: normal; }
+  .album-grid > p { width: 100%; }
+  .album-col { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+  .album-col .album-card { margin: 0; break-inside: auto; }
 
   /* very short screens: tighten everything a little more */
   @media (max-height: 620px) {
@@ -2068,8 +2046,6 @@
     <div id="albumScroll" class="album-scroll">
       <div id="albumGrid" class="album-grid">Loading memories...</div>
     </div>
-    <div id="albumHint" class="album-hint hidden"><span class="bounce">⌄</span> Scroll for more memories</div>
-    <div id="albumAutoTag" class="album-hint auto hidden">▶ Auto-playing · tap to stop</div>
   </div>
 
   <div id="cardModal" class="modal-overlay hidden" onclick="closeModal()">
@@ -2879,6 +2855,18 @@
           }
           
           loadedItemsCache = albumItems.reverse();
+
+          // Build real columns (2 on phones, 3 on tablets, 4 on wide screens) and
+          // drop each card into the shortest one, so both columns start level at the top.
+          const colCount = window.innerWidth >= 900 ? 4 : window.innerWidth >= 600 ? 3 : 2;
+          const cols = [];
+          for (let c = 0; c < colCount; c++) {
+            const col = document.createElement('div');
+            col.className = 'album-col';
+            grid.appendChild(col);
+            cols.push(col);
+          }
+          const shortestCol = () => cols.reduce((a, b) => (b.offsetHeight < a.offsetHeight ? b : a));
           
           loadedItemsCache.forEach((item, index) => {
             const card = document.createElement('div');
@@ -2978,7 +2966,7 @@
                 </div>`;
             }
             
-            grid.appendChild(card);
+            shortestCol().appendChild(card);
           });
           if (albumPeekPending) { albumPeekPending = false; setTimeout(albumPeekHint, 900); }
         })
@@ -3018,15 +3006,11 @@
       albumAutoLast = 0;
       albumAtBottomSince = 0;
       albumAutoPauseUntil = 0;
-      document.getElementById('albumHint').classList.add('hidden');
-      document.getElementById('albumAutoTag').classList.remove('hidden');
       albumAutoRAF = requestAnimationFrame(albumAutoStep);
     }
 
     function stopAlbumAuto() {
       if (albumAutoRAF) { cancelAnimationFrame(albumAutoRAF); albumAutoRAF = null; }
-      const tag = document.getElementById('albumAutoTag');
-      if (tag) tag.classList.add('hidden');
     }
 
     function albumAutoStep(now) {
@@ -3058,10 +3042,6 @@
       if (!albumVisible() || !albumCanScroll()) return;
       const g = albumGridEl();
       if (g.scrollTop > 4) return;                     // guest already scrolling
-      const hint = document.getElementById('albumHint');
-      hint.classList.remove('hidden', 'fade');
-      setTimeout(() => hint.classList.add('fade'), 3200);
-      setTimeout(() => hint.classList.add('hidden'), 3800);
       const dist = Math.min(150, g.scrollHeight - g.clientHeight);
       const ease = t => t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
       const start = performance.now(), down = 650, hold = 350, up = 650;
@@ -3081,7 +3061,6 @@
       const page = document.getElementById('albumPage');
       const onInteract = () => {
         if (albumPeekRAF) { cancelAnimationFrame(albumPeekRAF); albumPeekRAF = null; }
-        document.getElementById('albumHint').classList.add('hidden');
         resetAlbumIdle();
       };
       ['pointerdown', 'touchstart', 'wheel'].forEach(ev => page.addEventListener(ev, onInteract, { passive: true }));
