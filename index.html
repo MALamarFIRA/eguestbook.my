@@ -2180,7 +2180,7 @@
       if (pageId === 'albumPage') {
         const albumContainer = document.querySelector('.album-view-container');
         if (albumContainer) albumContainer.scrollTop = 0;
-        setTimeout(resetAlbumIdle, 0);
+        startAlbumAutoOnEnter();
       } else if (typeof stopAlbumAuto === 'function') {
         stopAlbumAuto();
         clearTimeout(albumIdleTimer);
@@ -2940,12 +2940,13 @@
     }
 
     // =====================================================================
-    // 🎞️ GUESTBOOK ALBUM — auto-slide after 3 minutes without a touch.
-    // Any touch, swipe, scroll-wheel or key stops it straight away.
+    // 🎞️ GUESTBOOK ALBUM — glides sideways as soon as it opens.
+    // Any touch, swipe, scroll-wheel or key stops it; it starts again after 3 minutes without a touch.
     // =====================================================================
     const ALBUM_IDLE_MS = 3 * 60 * 1000;   // wait this long with no touch before sliding
     const ALBUM_AUTO_SPEED = 30;           // sliding speed in pixels per second
     const ALBUM_END_PAUSE_MS = 3000;       // pause at the end before gliding back to the start
+    const ALBUM_START_DELAY_MS = 1500;     // start gliding this soon after the album opens
 
     let albumIdleTimer = null, albumAutoRAF = null, albumAutoPos = 0, albumAutoLast = 0;
     let albumAutoAxis = 'x', albumAtEndSince = 0, albumAutoPauseUntil = 0;
@@ -2981,6 +2982,21 @@
       albumAtEndSince = 0;
       albumAutoPauseUntil = 0;
       albumAutoRAF = requestAnimationFrame(albumAutoStep);
+    }
+
+    // Opening the album: start gliding as soon as the memories have loaded
+    function startAlbumAutoOnEnter() {
+      stopAlbumAuto();
+      clearTimeout(albumIdleTimer);
+      let tries = 0;
+      const attempt = () => {
+        if (!albumPageShown()) return;
+        if (albumVisible() && albumOverflowAxis()) { startAlbumAuto(); return; }
+        // still loading (or nothing to slide yet): check again shortly, then fall back to the 3-minute wait
+        if (++tries < 15) albumIdleTimer = setTimeout(attempt, 1000);
+        else resetAlbumIdle();
+      };
+      albumIdleTimer = setTimeout(attempt, ALBUM_START_DELAY_MS);
     }
 
     function stopAlbumAuto() {
