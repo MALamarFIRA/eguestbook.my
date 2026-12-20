@@ -1778,25 +1778,6 @@
     50% { box-shadow: 0 0 0 12px rgba(234, 214, 160, 0), 0 6px 18px rgba(0, 0, 0, 0.35); }
   }
 
-  /* ---- album: the scroll box holds the masonry, so photos flow downwards ---- */
-  .album-scroll {
-    flex: 1 1 auto;
-    min-height: 0;
-    overflow-y: auto;
-    overflow-x: hidden;
-    -webkit-overflow-scrolling: touch;
-    scrollbar-width: none;
-    padding: 6px 6px calc(env(safe-area-inset-bottom, 0px) + 70px);
-  }
-  .album-scroll::-webkit-scrollbar { display: none; }
-  .album-grid { flex: none; height: auto; min-height: 0; overflow: visible; padding: 0; }
-
-  /* ---- album: real columns, all starting level at the top ---- */
-  .album-grid { display: flex; align-items: flex-start; gap: 8px; columns: auto; column-gap: normal; }
-  .album-grid > p { width: 100%; }
-  .album-col { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
-  .album-col .album-card { margin: 0; break-inside: auto; }
-
   /* very short screens: tighten everything a little more */
   @media (max-height: 620px) {
     .app-screen { padding-top: calc(env(safe-area-inset-top, 0px) + 14px); padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 10px); }
@@ -2043,9 +2024,7 @@
       </div>
       <span></span>
     </div>
-    <div id="albumScroll" class="album-scroll">
-      <div id="albumGrid" class="album-grid">Loading memories...</div>
-    </div>
+    <div id="albumGrid" class="album-grid">Loading memories...</div>
   </div>
 
   <div id="cardModal" class="modal-overlay hidden" onclick="closeModal()">
@@ -2201,9 +2180,6 @@
       if (pageId === 'albumPage') {
         const albumContainer = document.querySelector('.album-view-container');
         if (albumContainer) albumContainer.scrollTop = 0;
-        const scroller = document.getElementById('albumScroll');
-        if (scroller) scroller.scrollTop = 0;
-        albumPeekPending = true;
         setTimeout(resetAlbumIdle, 0);
       } else if (typeof stopAlbumAuto === 'function') {
         stopAlbumAuto();
@@ -2855,18 +2831,6 @@
           }
           
           loadedItemsCache = albumItems.reverse();
-
-          // Build real columns (2 on phones, 3 on tablets, 4 on wide screens) and
-          // drop each card into the shortest one, so both columns start level at the top.
-          const colCount = window.innerWidth >= 900 ? 4 : window.innerWidth >= 600 ? 3 : 2;
-          const cols = [];
-          for (let c = 0; c < colCount; c++) {
-            const col = document.createElement('div');
-            col.className = 'album-col';
-            grid.appendChild(col);
-            cols.push(col);
-          }
-          const shortestCol = () => cols.reduce((a, b) => (b.offsetHeight < a.offsetHeight ? b : a));
           
           loadedItemsCache.forEach((item, index) => {
             const card = document.createElement('div');
@@ -2966,9 +2930,8 @@
                 </div>`;
             }
             
-            shortestCol().appendChild(card);
+            grid.appendChild(card);
           });
-          if (albumPeekPending) { albumPeekPending = false; setTimeout(albumPeekHint, 900); }
         })
         .catch(error => {
           console.error("Error gathering entries:", error);
@@ -2977,19 +2940,28 @@
     }
 
     // =====================================================================
-    // 🎞️ GUESTBOOK ALBUM — "it scrolls" peek + auto-scroll when nobody touches it
+    // 🎞️ GUESTBOOK ALBUM — auto-slide after 3 minutes without a touch.
+    // Any touch, swipe, scroll-wheel or key stops it straight away.
     // =====================================================================
-    const ALBUM_IDLE_MS = 3 * 60 * 1000;   // start auto-scrolling after 3 minutes without a touch
-    const ALBUM_AUTO_SPEED = 28;           // auto-scroll speed in pixels per second
-    const ALBUM_END_PAUSE_MS = 3000;       // pause at the bottom before gliding back to the top
+    const ALBUM_IDLE_MS = 3 * 60 * 1000;   // wait this long with no touch before sliding
+    const ALBUM_AUTO_SPEED = 30;           // sliding speed in pixels per second
+    const ALBUM_END_PAUSE_MS = 3000;       // pause at the end before gliding back to the start
 
     let albumIdleTimer = null, albumAutoRAF = null, albumAutoPos = 0, albumAutoLast = 0;
-    let albumAutoPauseUntil = 0, albumAtBottomSince = 0, albumPeekPending = false, albumPeekRAF = null;
+    let albumAutoAxis = 'x', albumAtEndSince = 0, albumAutoPauseUntil = 0;
 
-    function albumGridEl() { return document.getElementById('albumScroll'); }
+    function albumScrollEl() { return document.getElementById('albumGrid'); }
     function albumPageShown() { return !document.getElementById('albumPage').classList.contains('hidden'); }
     function albumVisible() { return albumPageShown() && document.getElementById('cardModal').classList.contains('hidden'); }
-    function albumCanScroll() { const g = albumGridEl(); return g && g.scrollHeight > g.clientHeight + 8; }
+
+    // The feed normally slides sideways; if it only overflows downwards, slide down instead
+    function albumOverflowAxis() {
+      const g = albumScrollEl();
+      if (!g) return null;
+      if (g.scrollWidth > g.clientWidth + 8) return 'x';
+      if (g.scrollHeight > g.clientHeight + 8) return 'y';
+      return null;
+    }
 
     function resetAlbumIdle() {
       stopAlbumAuto();
@@ -3000,11 +2972,13 @@
 
     function startAlbumAuto() {
       if (!albumPageShown()) return;
-      if (!albumVisible() || !albumCanScroll()) { albumIdleTimer = setTimeout(startAlbumAuto, ALBUM_IDLE_MS); return; }
-      const g = albumGridEl();
-      albumAutoPos = g.scrollTop;
+      const axis = albumOverflowAxis();
+      if (!albumVisible() || !axis) { albumIdleTimer = setTimeout(startAlbumAuto, ALBUM_IDLE_MS); return; }
+      const g = albumScrollEl();
+      albumAutoAxis = axis;
+      albumAutoPos = axis === 'x' ? g.scrollLeft : g.scrollTop;
       albumAutoLast = 0;
-      albumAtBottomSince = 0;
+      albumAtEndSince = 0;
       albumAutoPauseUntil = 0;
       albumAutoRAF = requestAnimationFrame(albumAutoStep);
     }
@@ -3015,56 +2989,33 @@
 
     function albumAutoStep(now) {
       if (!albumVisible()) { stopAlbumAuto(); resetAlbumIdle(); return; }
-      const g = albumGridEl();
+      const g = albumScrollEl();
+      const x = albumAutoAxis === 'x';
       const dt = albumAutoLast ? Math.min(0.1, (now - albumAutoLast) / 1000) : 0;
       albumAutoLast = now;
       if (now >= albumAutoPauseUntil) {
-        const max = g.scrollHeight - g.clientHeight;
+        const max = x ? g.scrollWidth - g.clientWidth : g.scrollHeight - g.clientHeight;
         if (albumAutoPos >= max - 1) {
-          // reached the bottom: wait a moment, then glide back to the top and keep going
-          if (!albumAtBottomSince) albumAtBottomSince = now;
-          if (now - albumAtBottomSince > ALBUM_END_PAUSE_MS) {
-            g.scrollTo({ top: 0, behavior: 'smooth' });
+          // reached the end: wait a moment, then glide back to the start and keep going
+          if (!albumAtEndSince) albumAtEndSince = now;
+          if (now - albumAtEndSince > ALBUM_END_PAUSE_MS) {
+            g.scrollTo(x ? { left: 0, behavior: 'smooth' } : { top: 0, behavior: 'smooth' });
             albumAutoPos = 0;
-            albumAtBottomSince = 0;
+            albumAtEndSince = 0;
             albumAutoPauseUntil = now + 2500;
           }
         } else {
           albumAutoPos = Math.min(max, albumAutoPos + ALBUM_AUTO_SPEED * dt);
-          g.scrollTop = albumAutoPos;
+          if (x) g.scrollLeft = albumAutoPos; else g.scrollTop = albumAutoPos;
         }
       }
       albumAutoRAF = requestAnimationFrame(albumAutoStep);
     }
 
-    // When the album opens: glide down a little and back, so guests see it scrolls
-    function albumPeekHint() {
-      if (!albumVisible() || !albumCanScroll()) return;
-      const g = albumGridEl();
-      if (g.scrollTop > 4) return;                     // guest already scrolling
-      const dist = Math.min(150, g.scrollHeight - g.clientHeight);
-      const ease = t => t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
-      const start = performance.now(), down = 650, hold = 350, up = 650;
-      const step = now => {
-        const t = now - start;
-        if (t < down) g.scrollTop = dist * ease(t / down);
-        else if (t < down + hold) g.scrollTop = dist;
-        else if (t < down + hold + up) g.scrollTop = dist * (1 - ease((t - down - hold) / up));
-        else { g.scrollTop = 0; albumPeekRAF = null; return; }
-        albumPeekRAF = requestAnimationFrame(step);
-      };
-      albumPeekRAF = requestAnimationFrame(step);
-    }
-
-    // Any touch, scroll-wheel or key on the album stops auto-scroll and restarts the 3-minute clock
     document.addEventListener('DOMContentLoaded', () => {
       const page = document.getElementById('albumPage');
-      const onInteract = () => {
-        if (albumPeekRAF) { cancelAnimationFrame(albumPeekRAF); albumPeekRAF = null; }
-        resetAlbumIdle();
-      };
-      ['pointerdown', 'touchstart', 'wheel'].forEach(ev => page.addEventListener(ev, onInteract, { passive: true }));
-      document.addEventListener('keydown', () => { if (albumPageShown()) onInteract(); });
+      ['pointerdown', 'touchstart', 'wheel'].forEach(ev => page.addEventListener(ev, resetAlbumIdle, { passive: true }));
+      document.addEventListener('keydown', () => { if (albumPageShown()) resetAlbumIdle(); });
     });
 
     function openModal(index) {
