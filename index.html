@@ -1098,20 +1098,23 @@
 
   /* ---- Guestbook feed: photos keep their real shape (masonry) ---- */
   .album-view-container { max-width: 1000px; }
+  /* Columns are built by the page itself (layoutAlbum) so every column starts level at the top on iPhone too */
   .album-grid {
-    display: block;
-    columns: 2;
-    column-gap: 8px;
+    display: flex;
+    flex-direction: row;
+    align-items: flex-start;
+    gap: 8px;
     padding: 8px;
     padding-bottom: 32px;
   }
-  @media (min-width: 600px) { .album-grid { columns: 3; } }
-  @media (min-width: 900px) { .album-grid { columns: 4; } }
-  .album-grid > p { column-span: all; }
+  .album-grid > p { flex: 1 0 100%; }
+  .album-col {
+    flex: 0 0 auto;
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+  }
   .album-card {
-    break-inside: avoid;
-    -webkit-column-break-inside: avoid;
-    page-break-inside: avoid;
     margin-bottom: 8px;
     width: 100%;
     display: flex;
@@ -1631,6 +1634,7 @@
   .album-grid {
     flex: 1 1 auto;
     min-height: 0;
+    overflow-x: auto;
     overflow-y: auto;
     -webkit-overflow-scrolling: touch;
     padding: 6px 6px calc(env(safe-area-inset-bottom, 0px) + 24px);
@@ -2818,6 +2822,7 @@
 
     function loadAlbum() {
       const grid = document.getElementById('albumGrid');
+      grid._cards = null;
       grid.innerHTML = "<p style='grid-column: span 3; text-align:center; padding: 40px; color:#1a202c;'>Gathering wedding entries...</p>";
       
       // 1. Fetch the overall guestbook rows from Apps Script API (GET Request)
@@ -2825,6 +2830,7 @@
         .then(response => response.json())
         .then(albumItems => {
           grid.innerHTML = "";
+          grid._cards = [];
           if (albumItems.length === 0) {
             grid.innerHTML = "<p style='grid-column: span 3; text-align:center; padding: 40px; color:#1a202c;'>No entries yet!</p>";
             return;
@@ -2866,6 +2872,7 @@
                       if (mw) mw.classList.remove('loading');
                       if (loader) loader.style.display = "none";
                       imgEl.style.display = "block";
+                      scheduleAlbumLayout();
                     };
                     imgEl.src = result.dataUrl;
                     loadedItemsCache[index].cachedBlobUrl = result.dataUrl;
@@ -2905,6 +2912,7 @@
                       if (mw) mw.classList.remove('loading');
                       if (loader) loader.style.display = "none";
                       videoEl.style.display = "block";
+                      scheduleAlbumLayout();
                       // iOS: nudge the first frame so a thumbnail appears
                       try { videoEl.currentTime = 0.3; } catch (e) {}
                       const playPromise = videoEl.play();
@@ -2930,8 +2938,9 @@
                 </div>`;
             }
             
-            grid.appendChild(card);
+            grid._cards.push(card);
           });
+          layoutAlbum();
         })
         .catch(error => {
           console.error("Error gathering entries:", error);
@@ -2952,6 +2961,56 @@
     let albumAutoAxis = 'x', albumAtEndSince = 0, albumAutoPauseUntil = 0;
 
     function albumScrollEl() { return document.getElementById('albumGrid'); }
+
+    // Lay the memories out in columns: fill a column top to bottom, then start the next one
+    // to the right (same flow as before), but every column now starts exactly at the top.
+    function albumColCount() { const w = window.innerWidth; return w >= 900 ? 4 : (w >= 600 ? 3 : 2); }
+    function layoutAlbum() {
+      const grid = albumScrollEl();
+      if (!grid || !grid._cards || !grid._cards.length) return;
+      if (grid.clientHeight === 0 || grid.clientWidth === 0) return;   // page hidden: redo when shown
+      const cs = getComputedStyle(grid);
+      const padX = parseFloat(cs.paddingLeft) + parseFloat(cs.paddingRight);
+      const padY = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom);
+      const gap = parseFloat(cs.columnGap) || 8;
+      const n = albumColCount();
+      const colW = Math.floor((grid.clientWidth - padX - gap * (n - 1)) / n);
+      const avail = grid.clientHeight - padY;
+      const keepLeft = grid.scrollLeft, keepTop = grid.scrollTop;
+      grid.innerHTML = "";
+      const newCol = () => {
+        const c = document.createElement('div');
+        c.className = 'album-col';
+        c.style.width = colW + 'px';
+        grid.appendChild(c);
+        return c;
+      };
+      let col = newCol();
+      grid._cards.forEach(card => {
+        col.appendChild(card);
+        if (col.children.length > 1 && col.offsetHeight - 8 > avail + 1) {
+          col = newCol();
+          col.appendChild(card);
+        }
+      });
+      grid.scrollLeft = keepLeft;
+      grid.scrollTop = keepTop;
+    }
+    let albumLayoutTimer = null;
+    function scheduleAlbumLayout() {
+      clearTimeout(albumLayoutTimer);
+      albumLayoutTimer = setTimeout(layoutAlbum, 120);
+    }
+    (function watchAlbumSize() {
+      const g = albumScrollEl();
+      if (!g || typeof ResizeObserver === 'undefined') { window.addEventListener('resize', scheduleAlbumLayout); return; }
+      let lastW = 0, lastH = 0;
+      new ResizeObserver(() => {
+        if (g.clientWidth === lastW && g.clientHeight === lastH) return;
+        lastW = g.clientWidth; lastH = g.clientHeight;
+        scheduleAlbumLayout();
+      }).observe(g);
+    })();
     function albumPageShown() { return !document.getElementById('albumPage').classList.contains('hidden'); }
     function albumVisible() { return albumPageShown() && document.getElementById('cardModal').classList.contains('hidden'); }
 
@@ -3458,7 +3517,7 @@ function triggerGuestDownload(event) {
 
     // ⏳ SUBMISSIONS CLOSE — after this, guests can still view the album but can't add anything.
     // Same format as OPEN_DATE: 'YEAR-MONTH-DAYTHOUR:MINUTE:00+08:00' (Malaysia time, 24-hour clock).
-    const DUE_DATE = new Date('2027-12-20T10:00:00+08:00');
+    const DUE_DATE = new Date('2026-12-20T10:00:00+08:00');
 
     // 🕙 UPLOADS OPEN — guests can explore before this, but can't upload until it arrives.
     // Written in Malaysia time (+08:00) so it's the same moment for guests anywhere.
