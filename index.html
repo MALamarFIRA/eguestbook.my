@@ -3553,12 +3553,12 @@ function triggerGuestDownload(event) {
 
     // ⏳ SUBMISSIONS CLOSE — after this, guests can still view the album but can't add anything.
     // Same format as OPEN_DATE: 'YEAR-MONTH-DAYTHOUR:MINUTE:00+08:00' (Malaysia time, 24-hour clock).
-    const DUE_DATE = new Date('2026-12-20T10:00:00+08:00');
+    const DUE_DATE = new Date('2027-05-01T15:30:00+08:00');
 
     // 🕙 UPLOADS OPEN — guests can explore before this, but can't upload until it arrives.
     // Written in Malaysia time (+08:00) so it's the same moment for guests anywhere.
-    const OPEN_DATE = new Date('2026-12-20T09:45:00+08:00');
-    const OPEN_DATE_LABEL = '20 Dec 2026, 9:45 AM';
+    const OPEN_DATE = new Date('2027-05-01T07:30:00+08:00');
+    const OPEN_DATE_LABEL = '1 May 2027, 9:30 AM';
 
     function isBeforeOpening() {
       return new Date() < OPEN_DATE;
@@ -5325,7 +5325,6 @@ function triggerGuestDownload(event) {
         <li><b>Share only what's yours.</b> Upload only content you took or have the right to share, and only include people who are happy to be seen.</li>
         <li><b>Keep it kind.</b> Please keep everything respectful and family-friendly. The couple may remove anything unsuitable.</li>
         <li><b>Saved by other guests.</b> Other guests may be able to save or screenshot what they see in the album.</li>
-        <li><b>Changed your mind?</b> Contact Akmal or Musfirah and they can remove your upload.</li>
       </ol>
       <p class="terms-foot">By tapping <b>Enter Guestbook</b>, you agree to these terms. 💕</p>
       <button onclick="closeTerms()">Okay, got it</button>
