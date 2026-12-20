@@ -1771,6 +1771,54 @@
   .notice-count:empty { display: none; }
   .notice-card button { width: 100%; margin-top: 6px; }
 
+  /* shutter pulses while a frame waits for a manual snap */
+  .shutter-btn.ready { animation: shutterPulse 1.1s ease-in-out infinite; }
+  @keyframes shutterPulse {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(234, 214, 160, 0.7), 0 6px 18px rgba(0, 0, 0, 0.35); }
+    50% { box-shadow: 0 0 0 12px rgba(234, 214, 160, 0), 0 6px 18px rgba(0, 0, 0, 0.35); }
+  }
+
+  /* ---- album: the scroll box holds the masonry, so photos flow downwards ---- */
+  .album-scroll {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overflow-x: hidden;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    padding: 6px 6px calc(env(safe-area-inset-bottom, 0px) + 70px);
+  }
+  .album-scroll::-webkit-scrollbar { display: none; }
+  .album-grid { flex: none; height: auto; min-height: 0; overflow: visible; padding: 0; }
+
+  /* ---- album: scroll hint + auto-play tag ---- */
+  .album-hint {
+    position: absolute;
+    left: 50%;
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 18px);
+    transform: translateX(-50%);
+    z-index: 5;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 9px 16px;
+    border-radius: 999px;
+    background: rgba(63, 7, 16, 0.9);
+    border: 1px solid var(--gold);
+    color: var(--gold-light);
+    font-size: 12.5px;
+    font-weight: 600;
+    letter-spacing: 0.3px;
+    white-space: nowrap;
+    pointer-events: none;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+    transition: opacity 0.5s;
+  }
+  .album-hint.fade { opacity: 0; }
+  .album-hint.auto { background: rgba(251, 245, 234, 0.92); color: var(--maroon); font-size: 11.5px; }
+  .album-hint .bounce { display: inline-block; font-size: 18px; line-height: 0.6; animation: hintBounce 1s ease-in-out infinite; }
+  @keyframes hintBounce { 0%, 100% { transform: translateY(-2px); } 50% { transform: translateY(4px); } }
+
   /* very short screens: tighten everything a little more */
   @media (max-height: 620px) {
     .app-screen { padding-top: calc(env(safe-area-inset-top, 0px) + 14px); padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 10px); }
@@ -2017,7 +2065,11 @@
       </div>
       <span></span>
     </div>
-    <div id="albumGrid" class="album-grid">Loading memories...</div>
+    <div id="albumScroll" class="album-scroll">
+      <div id="albumGrid" class="album-grid">Loading memories...</div>
+    </div>
+    <div id="albumHint" class="album-hint hidden"><span class="bounce">⌄</span> Scroll for more memories</div>
+    <div id="albumAutoTag" class="album-hint auto hidden">▶ Auto-playing · tap to stop</div>
   </div>
 
   <div id="cardModal" class="modal-overlay hidden" onclick="closeModal()">
@@ -2173,6 +2225,13 @@
       if (pageId === 'albumPage') {
         const albumContainer = document.querySelector('.album-view-container');
         if (albumContainer) albumContainer.scrollTop = 0;
+        const scroller = document.getElementById('albumScroll');
+        if (scroller) scroller.scrollTop = 0;
+        albumPeekPending = true;
+        setTimeout(resetAlbumIdle, 0);
+      } else if (typeof stopAlbumAuto === 'function') {
+        stopAlbumAuto();
+        clearTimeout(albumIdleTimer);
       }
     }
 
@@ -2921,12 +2980,113 @@
             
             grid.appendChild(card);
           });
+          if (albumPeekPending) { albumPeekPending = false; setTimeout(albumPeekHint, 900); }
         })
         .catch(error => {
           console.error("Error gathering entries:", error);
           grid.innerHTML = "<p style='grid-column: span 3; text-align:center; padding: 40px; color:red;'>Failed to load entries.</p>";
         });
     }
+
+    // =====================================================================
+    // 🎞️ GUESTBOOK ALBUM — "it scrolls" peek + auto-scroll when nobody touches it
+    // =====================================================================
+    const ALBUM_IDLE_MS = 3 * 60 * 1000;   // start auto-scrolling after 3 minutes without a touch
+    const ALBUM_AUTO_SPEED = 28;           // auto-scroll speed in pixels per second
+    const ALBUM_END_PAUSE_MS = 3000;       // pause at the bottom before gliding back to the top
+
+    let albumIdleTimer = null, albumAutoRAF = null, albumAutoPos = 0, albumAutoLast = 0;
+    let albumAutoPauseUntil = 0, albumAtBottomSince = 0, albumPeekPending = false, albumPeekRAF = null;
+
+    function albumGridEl() { return document.getElementById('albumScroll'); }
+    function albumPageShown() { return !document.getElementById('albumPage').classList.contains('hidden'); }
+    function albumVisible() { return albumPageShown() && document.getElementById('cardModal').classList.contains('hidden'); }
+    function albumCanScroll() { const g = albumGridEl(); return g && g.scrollHeight > g.clientHeight + 8; }
+
+    function resetAlbumIdle() {
+      stopAlbumAuto();
+      clearTimeout(albumIdleTimer);
+      if (!albumPageShown()) return;
+      albumIdleTimer = setTimeout(startAlbumAuto, ALBUM_IDLE_MS);
+    }
+
+    function startAlbumAuto() {
+      if (!albumPageShown()) return;
+      if (!albumVisible() || !albumCanScroll()) { albumIdleTimer = setTimeout(startAlbumAuto, ALBUM_IDLE_MS); return; }
+      const g = albumGridEl();
+      albumAutoPos = g.scrollTop;
+      albumAutoLast = 0;
+      albumAtBottomSince = 0;
+      albumAutoPauseUntil = 0;
+      document.getElementById('albumHint').classList.add('hidden');
+      document.getElementById('albumAutoTag').classList.remove('hidden');
+      albumAutoRAF = requestAnimationFrame(albumAutoStep);
+    }
+
+    function stopAlbumAuto() {
+      if (albumAutoRAF) { cancelAnimationFrame(albumAutoRAF); albumAutoRAF = null; }
+      const tag = document.getElementById('albumAutoTag');
+      if (tag) tag.classList.add('hidden');
+    }
+
+    function albumAutoStep(now) {
+      if (!albumVisible()) { stopAlbumAuto(); resetAlbumIdle(); return; }
+      const g = albumGridEl();
+      const dt = albumAutoLast ? Math.min(0.1, (now - albumAutoLast) / 1000) : 0;
+      albumAutoLast = now;
+      if (now >= albumAutoPauseUntil) {
+        const max = g.scrollHeight - g.clientHeight;
+        if (albumAutoPos >= max - 1) {
+          // reached the bottom: wait a moment, then glide back to the top and keep going
+          if (!albumAtBottomSince) albumAtBottomSince = now;
+          if (now - albumAtBottomSince > ALBUM_END_PAUSE_MS) {
+            g.scrollTo({ top: 0, behavior: 'smooth' });
+            albumAutoPos = 0;
+            albumAtBottomSince = 0;
+            albumAutoPauseUntil = now + 2500;
+          }
+        } else {
+          albumAutoPos = Math.min(max, albumAutoPos + ALBUM_AUTO_SPEED * dt);
+          g.scrollTop = albumAutoPos;
+        }
+      }
+      albumAutoRAF = requestAnimationFrame(albumAutoStep);
+    }
+
+    // When the album opens: glide down a little and back, so guests see it scrolls
+    function albumPeekHint() {
+      if (!albumVisible() || !albumCanScroll()) return;
+      const g = albumGridEl();
+      if (g.scrollTop > 4) return;                     // guest already scrolling
+      const hint = document.getElementById('albumHint');
+      hint.classList.remove('hidden', 'fade');
+      setTimeout(() => hint.classList.add('fade'), 3200);
+      setTimeout(() => hint.classList.add('hidden'), 3800);
+      const dist = Math.min(150, g.scrollHeight - g.clientHeight);
+      const ease = t => t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2;
+      const start = performance.now(), down = 650, hold = 350, up = 650;
+      const step = now => {
+        const t = now - start;
+        if (t < down) g.scrollTop = dist * ease(t / down);
+        else if (t < down + hold) g.scrollTop = dist;
+        else if (t < down + hold + up) g.scrollTop = dist * (1 - ease((t - down - hold) / up));
+        else { g.scrollTop = 0; albumPeekRAF = null; return; }
+        albumPeekRAF = requestAnimationFrame(step);
+      };
+      albumPeekRAF = requestAnimationFrame(step);
+    }
+
+    // Any touch, scroll-wheel or key on the album stops auto-scroll and restarts the 3-minute clock
+    document.addEventListener('DOMContentLoaded', () => {
+      const page = document.getElementById('albumPage');
+      const onInteract = () => {
+        if (albumPeekRAF) { cancelAnimationFrame(albumPeekRAF); albumPeekRAF = null; }
+        document.getElementById('albumHint').classList.add('hidden');
+        resetAlbumIdle();
+      };
+      ['pointerdown', 'touchstart', 'wheel'].forEach(ev => page.addEventListener(ev, onInteract, { passive: true }));
+      document.addEventListener('keydown', () => { if (albumPageShown()) onInteract(); });
+    });
 
     function openModal(index) {
       const item = loadedItemsCache[index];
@@ -3022,6 +3182,7 @@
       document.getElementById('modalMediaWindow').innerHTML = ''; 
       document.getElementById('cardModal').classList.add('hidden');
       currentModalIndex = null; 
+      resetAlbumIdle();
     }
 
     function escapeHtml(text) {
@@ -3351,7 +3512,7 @@ function triggerGuestDownload(event) {
 
     // ⏳ SUBMISSIONS CLOSE — after this, guests can still view the album but can't add anything.
     // Same format as OPEN_DATE: 'YEAR-MONTH-DAYTHOUR:MINUTE:00+08:00' (Malaysia time, 24-hour clock).
-    const DUE_DATE = new Date('2026-12-20T10:00:00+08:00');
+    const DUE_DATE = new Date('2027-12-20T10:00:00+08:00');
 
     // 🕙 UPLOADS OPEN — guests can explore before this, but can't upload until it arrives.
     // Written in Malaysia time (+08:00) so it's the same moment for guests anywhere.
@@ -4120,7 +4281,7 @@ function triggerGuestDownload(event) {
         } else {
           drawSourceCover(ctx, video, slot.x, slot.y, slot.w, slot.h, mirror);
           if (src.kind === 'pending') {
-            ctx.fillStyle = 'rgba(0,0,0,0.55)';
+            ctx.fillStyle = 'rgba(0,0,0,0.45)';
             ctx.fillRect(slot.x, slot.y, slot.w, slot.h);
             boothText(ctx, String(i + 1), slot.x + slot.w / 2, slot.y + slot.h / 2,
                       `900 ${Math.round(slot.h * 0.3)}px -apple-system, sans-serif`, 'rgba(255,255,255,0.8)');
@@ -4134,7 +4295,7 @@ function triggerGuestDownload(event) {
 
     function buildLiveSources() {
       return liveTemplate.slots.map((_, i) => {
-        if (!liveBusy) return { kind: 'live' };                 // choosing a frame: show yourself in every slot
+        if (!liveBusy) return i === 0 ? { kind: 'live' } : { kind: 'pending' };   // before shooting: 1 live, 2/3/4 numbered
         if (i < liveShots.length) return { kind: 'shot', el: liveShots[i] };
         if (i === liveShots.length) return { kind: 'live' };    // the slot being shot now
         return { kind: 'pending' };
@@ -4235,6 +4396,7 @@ function triggerGuestDownload(event) {
     }
 
     function stopLiveCamera() {
+      cancelManualSnap();
       stopLiveTracks();
       if (liveRAF) { cancelAnimationFrame(liveRAF); liveRAF = null; }
     }
@@ -4263,6 +4425,7 @@ function triggerGuestDownload(event) {
       if (!page || page.classList.contains('hidden')) return;
       if (document.hidden) {
         liveBusy = false;
+        cancelManualSnap();
         stopLiveTracks();
       } else {
         setLiveControlsDisabled(false);
@@ -4349,8 +4512,37 @@ function triggerGuestDownload(event) {
       return c;
     }
 
+    // Timer Off on multi-photo frames: wait for the guest to tap the shutter for each frame
+    let liveManualResolve = null;
+    function waitForManualSnap(shotNo, total) {
+      return new Promise(resolve => {
+        liveManualResolve = resolve;
+        const counter = document.getElementById('shotCounter');
+        counter.textContent = `Shot ${shotNo} of ${total} · tap to snap 📸`;
+        counter.classList.remove('hidden');
+        const shutter = document.getElementById('shutterBtn');
+        shutter.disabled = false;
+        shutter.classList.add('ready');
+      });
+    }
+    function cancelManualSnap() {
+      if (liveManualResolve) { const r = liveManualResolve; liveManualResolve = null; r(false); }
+      const shutter = document.getElementById('shutterBtn');
+      if (shutter) shutter.classList.remove('ready');
+    }
+
     async function startCaptureSequence() {
       const video = document.getElementById('liveVideo');
+      // Guest tapped the shutter while a frame is waiting for its manual snap
+      if (liveBusy && liveManualResolve) {
+        const r = liveManualResolve;
+        liveManualResolve = null;
+        const shutter = document.getElementById('shutterBtn');
+        shutter.classList.remove('ready');
+        shutter.disabled = true;
+        r(true);
+        return;
+      }
       if (liveBusy || !liveStream || !video.videoWidth) return;
 
       const tpl = resolveTemplate(liveTemplate);
@@ -4370,7 +4562,7 @@ function triggerGuestDownload(event) {
         if (liveTimer > 0) {
           ok = await runBoothCountdown(liveTimer);
         } else if (i > 0) {
-          ok = await boothNextShotPause();       // no countdown: short "next!" breather between shots
+          ok = await waitForManualSnap(i + 1, total);   // no countdown: guest taps for every frame
         }
         if (!ok || !liveBusy) return;          // guest left the page mid-sequence
         liveShots.push(grabSlotFrame(tpl.slots[i]));
