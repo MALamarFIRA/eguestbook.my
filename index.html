@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html>
 <head>
+  <meta charset="utf-8">
   <base target="_top">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
@@ -4096,6 +4097,23 @@ function triggerGuestDownload(event) {
             { x: 552, y: 714, w: 468, h: 372 }
           ]
         }
+      },
+      {
+        id: 'couple', label: '🎀 VTuber',
+        slotBorder: { size: 8, color: '#fff8ec' },
+        slots: {
+          strip: [
+            { x: 44, y: 44,  w: 512, h: 404 },
+            { x: 44, y: 472, w: 512, h: 404 },
+            { x: 44, y: 900, w: 512, h: 404 }
+          ],
+          grid: [
+            { x: 60,  y: 32,  w: 460, h: 320 },
+            { x: 560, y: 32,  w: 460, h: 320 },
+            { x: 60,  y: 372, w: 460, h: 320 },
+            { x: 560, y: 372, w: 460, h: 320 }
+          ]
+        }
       }
     ];
     let boothThemeId = 'floral';                      // starts on Floral
@@ -4146,10 +4164,128 @@ function triggerGuestDownload(event) {
       }
     }
 
+    // ---- 💑 COUPLE theme: the couple's drawing under the photos, on a starry lavender sky ----
+    // The drawing is the same couple.png used on the entry page (same GitHub folder as index.html).
+    // It is only resized to fit — never cropped or recoloured.
+    const COUPLE_ART_SRC = 'couple.png';
+    const COUPLE_LAYOUT = {
+      // art fills the full width along the bottom; fadeTop / fadeSide blend its edges into the sky
+      strip: { fadeTop: 110, fadeSide: 46, nameY: 1372, subY: 1424, nameSize: 64, subSize: 21 },
+      grid:  { fadeTop: 170, fadeSide: 70, nameY: 752,  subY: 806,  nameSize: 72, subSize: 24 }
+    };
+    let coupleArt = null;              // loaded Image, or null while loading / if missing
+    function preloadCoupleArt() {
+      if (coupleArt || preloadCoupleArt._started) return;
+      preloadCoupleArt._started = true;
+      const img = new Image();
+      img.onload = () => { coupleArt = img; };
+      img.onerror = () => { console.warn('Couple drawing not found:', COUPLE_ART_SRC); };
+      img.src = COUPLE_ART_SRC;
+    }
+
+    function drawSparkle(ctx, x, y, r, color) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      for (let i = 0; i < 8; i++) {
+        const a = i * Math.PI / 4, rr = i % 2 === 0 ? r : r * 0.28;
+        ctx.lineTo(Math.sin(a) * rr, -Math.cos(a) * rr);
+      }
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function drawCrescent(ctx, x, y, r, color, bg) {
+      ctx.save();
+      ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.clip();
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.rect(x - r, y - r, r * 2, r * 2);
+      ctx.arc(x + r * 0.45, y - r * 0.25, r * 0.85, 0, Math.PI * 2);
+      ctx.fill('evenodd');
+      ctx.restore();
+    }
+
+    function drawTinyHeart(ctx, x, y, s, color) {
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.moveTo(0, s * 0.35);
+      ctx.bezierCurveTo(-s, -s * 0.3, -s * 0.45, -s, 0, -s * 0.45);
+      ctx.bezierCurveTo(s * 0.45, -s, s, -s * 0.3, 0, s * 0.35);
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function drawCoupleBackground(ctx, t) {
+      const w = t.width, h = t.height, L = COUPLE_LAYOUT[t.id];
+      const sc = w / 600;
+      // dreamy night-to-blush sky (purples from the drawing)
+      const sky = ctx.createLinearGradient(0, 0, 0, h);
+      sky.addColorStop(0, '#2e1f5e');
+      sky.addColorStop(0.45, '#5b3f9a');
+      sky.addColorStop(0.78, '#a77fcf');
+      sky.addColorStop(1, '#f2c7dc');
+      ctx.fillStyle = sky;
+      ctx.fillRect(0, 0, w, h);
+      // where the drawing sits: full width, resting on the bottom edge
+      const artH = Math.round(w * 1103 / 2048), artY = h - artH;
+      // soft glow where the drawing starts
+      const glow = ctx.createRadialGradient(w / 2, artY + artH * 0.35, 20 * sc, w / 2, artY + artH * 0.35, w * 0.8);
+      glow.addColorStop(0, 'rgba(255, 236, 250, 0.5)');
+      glow.addColorStop(1, 'rgba(255, 236, 250, 0)');
+      ctx.fillStyle = glow;
+      ctx.fillRect(0, 0, w, h);
+      // stars, sparkles, little moons and hearts (same pattern every time)
+      const rand = boothRandom(t.id === 'grid' ? 71 : 37);
+      for (let i = 0; i < Math.round(w * h / 2600); i++) {
+        ctx.fillStyle = `rgba(255, 248, 230, ${0.35 + rand() * 0.5})`;
+        ctx.beginPath(); ctx.arc(rand() * w, rand() * h, (0.8 + rand() * 1.6) * sc, 0, Math.PI * 2); ctx.fill();
+      }
+      for (let i = 0; i < Math.round(h / (55 * sc)); i++) {
+        const gold = rand() > 0.45;
+        drawSparkle(ctx, rand() * w, rand() * h, (6 + rand() * 9) * sc, gold ? 'rgba(244, 214, 140, 0.9)' : 'rgba(255, 255, 255, 0.85)');
+      }
+      for (let i = 0; i < Math.round(h / (260 * sc)); i++) {
+        drawCrescent(ctx, 16 * sc + rand() * (w - 32 * sc), rand() * h, (7 + rand() * 6) * sc, 'rgba(240, 205, 120, 0.85)');
+      }
+      for (let i = 0; i < Math.round(h / (160 * sc)); i++) {
+        drawTinyHeart(ctx, rand() * w, rand() * h, (6 + rand() * 6) * sc, rand() > 0.5 ? 'rgba(255, 182, 214, 0.75)' : 'rgba(205, 180, 255, 0.75)');
+      }
+      // the couple's drawing: whole picture, only resized, no border; top and sides fade into the sky
+      if (coupleArt) {
+        const art = document.createElement('canvas');
+        art.width = w; art.height = artH;
+        const a = art.getContext('2d');
+        a.drawImage(coupleArt, 0, 0, w, artH);
+        a.globalCompositeOperation = 'destination-out';
+        const fadeT = a.createLinearGradient(0, 0, 0, L.fadeTop);
+        fadeT.addColorStop(0, 'rgba(0,0,0,1)'); fadeT.addColorStop(1, 'rgba(0,0,0,0)');
+        a.fillStyle = fadeT; a.fillRect(0, 0, w, L.fadeTop);
+        const fadeL = a.createLinearGradient(0, 0, L.fadeSide, 0);
+        fadeL.addColorStop(0, 'rgba(0,0,0,1)'); fadeL.addColorStop(1, 'rgba(0,0,0,0)');
+        a.fillStyle = fadeL; a.fillRect(0, 0, L.fadeSide, artH);
+        const fadeR = a.createLinearGradient(w, 0, w - L.fadeSide, 0);
+        fadeR.addColorStop(0, 'rgba(0,0,0,1)'); fadeR.addColorStop(1, 'rgba(0,0,0,0)');
+        a.fillStyle = fadeR; a.fillRect(w - L.fadeSide, 0, L.fadeSide, artH);
+        ctx.drawImage(art, 0, artY);
+      }
+    }
+
+    function drawCoupleForeground(ctx, t) {
+      const L = COUPLE_LAYOUT[t.id], cx = t.width / 2;
+      boothText(ctx, BOOTH_NAMES, cx, L.nameY, `${L.nameSize}px "Great Vibes", cursive`, '#4a2477', 'rgba(255, 245, 252, 0.95)');
+      boothText(ctx, boothSubline(), cx, L.subY, `700 ${L.subSize}px Montserrat, sans-serif`, '#7a4a9e', 'rgba(255, 245, 252, 0.9)');
+    }
+
     function drawThemedBackground(ctx, t) {
       const L = t.layout, theme = t.resolvedTheme || boothTheme(t);
       if (theme === 'plain') return drawPlainTheme(ctx, t);
       if (theme === 'ticket') return drawTicketBackground(ctx, t);
+      if (theme === 'couple') return drawCoupleBackground(ctx, t);
       if (!drawBoothBgImage(ctx, t)) drawPastelMeadow(ctx, t.width, t.height, L.groundY, L.seed);
     }
 
@@ -4159,6 +4295,8 @@ function triggerGuestDownload(event) {
       const subFont = `700 ${L.subSize}px Montserrat, sans-serif`;
       if (theme === 'ticket') {
         drawTicketForeground(ctx, t);
+      } else if (theme === 'couple') {
+        drawCoupleForeground(ctx, t);
       } else if (theme === 'plain') {
         const P = plainTextY(t);
         boothText(ctx, BOOTH_NAMES, cx, P.nameY, nameFont, '#2d3748');
@@ -4380,7 +4518,7 @@ function triggerGuestDownload(event) {
     // Background art is drawn once per frame-type and reused (keeps the live preview smooth)
     const templateBgCache = {};
     function getTemplateBackground(tpl) {
-      const key = tpl.id + '|' + (tpl.themes ? boothThemeKey(tpl) : '') + '|' + (tpl.bgImage && boothBgCache[tpl.bgImage] ? 'img' : 'drawn');
+      const key = tpl.id + '|' + (tpl.themes ? boothThemeKey(tpl) : '') + '|' + (tpl.bgImage && boothBgCache[tpl.bgImage] ? 'img' : 'drawn') + (coupleArt ? '|art' : '');
       if (!templateBgCache[key] && Object.keys(templateBgCache).length > 8) {
         Object.keys(templateBgCache).forEach(k => delete templateBgCache[k]);   // keep memory low on phones
       }
@@ -4488,6 +4626,7 @@ function triggerGuestDownload(event) {
       document.getElementById('shotCounter').classList.add('hidden');
       document.getElementById('countdownOverlay').classList.add('hidden');
       preloadBoothBackgrounds();
+      preloadCoupleArt();
       ensureBoothFonts();
       attachSwipe(document.getElementById('livecamStage'), () => stepBoothTheme(1), () => stepBoothTheme(-1));
       attachTapReveal(document.getElementById('livecamStage'), 'booth');
