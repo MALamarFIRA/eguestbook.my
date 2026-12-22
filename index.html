@@ -1401,6 +1401,68 @@
   .monogram i { font-style: normal; font-size: 22px; margin: 0 2px; color: var(--gold); }
   .gate-card .action-container { gap: 10px; margin-top: 4px; }
 
+  /* ---- couple picture (replaces the A&M monogram) ---- */
+  /* The picture file is used as it is: only shown inside an oval frame, never recoloured. */
+  .couple-portrait {
+    all: unset;
+    position: relative;
+    display: block;
+    width: 150px;
+    height: 100px;
+    flex: 0 0 auto;
+    border-radius: 50%;
+    padding: 4px;
+    border: 1.5px solid var(--gold);
+    box-shadow: inset 0 0 0 1px rgba(201, 162, 74, 0.25), 0 10px 24px rgba(0, 0, 0, 0.35);
+    cursor: zoom-in;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .couple-portrait:active { transform: scale(0.97); }
+  .couple-portrait:focus-visible { outline: 2px solid var(--gold-light); outline-offset: 3px; }
+  .couple-portrait-img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    background: var(--cream) url('couple.png') 50% 42% / cover no-repeat;
+  }
+  /* Invisible cover so long-press / right-click never reaches the picture itself */
+  .photo-shield {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    border-radius: inherit;
+    background: transparent;
+  }
+  .couple-portrait, .couple-portrait *, .couple-photo-frame, .couple-photo-frame * {
+    -webkit-touch-callout: none !important;
+    -webkit-user-select: none !important;
+    user-select: none !important;
+    -webkit-user-drag: none !important;
+  }
+  @media (max-height: 620px) { .couple-portrait { width: 126px; height: 84px; } }
+
+  /* ---- couple picture popup ---- */
+  .couple-card { max-width: 420px; padding: 18px 18px 20px; gap: 12px; }
+  .couple-photo-frame {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 2048 / 1103;
+    border-radius: 16px;
+    overflow: hidden;
+    border: 1.5px solid var(--gold);
+    background: var(--cream) url('couple.png') center / contain no-repeat;
+    box-shadow: 0 10px 24px rgba(63, 7, 16, 0.25);
+  }
+  .couple-credit { margin: 0; font-size: 12.5px; color: rgba(43, 20, 24, 0.7); }
+  .couple-credit a {
+    color: var(--maroon);
+    font-weight: 700;
+    text-decoration: underline;
+    text-decoration-color: var(--gold);
+    text-underline-offset: 3px;
+  }
+
   /* ---- welcome ---- */
   #welcomePage { gap: clamp(8px, 1.6vh, 14px); }
   .topbar { display: flex; align-items: center; justify-content: space-between; flex: 0 0 auto; padding: 0 2px; }
@@ -1831,7 +1893,10 @@
 
   <div id="initialGate" class="gate-overlay">
     <div class="gate-card">
-      <div class="monogram"><span>A</span><i>&amp;</i><span>M</span></div>
+      <button type="button" class="couple-portrait" onclick="openCouplePhoto()" aria-label="View Akmal &amp; Musfirah's picture">
+        <span class="couple-portrait-img" aria-hidden="true"></span>
+        <span class="photo-shield" aria-hidden="true"></span>
+      </button>
       <p class="eyebrow">The Wedding of</p>
       <div class="couple-script">Akmal &amp; Musfirah</div>
       <div class="ornament"><span>✦</span></div>
@@ -3577,6 +3642,27 @@ function triggerGuestDownload(event) {
       return 'Opens in ' + parts.join(' · ');
     }
 
+    // 💑 Couple picture on the entry page.
+    // ✏️ Put the name and link to show under the picture here.
+    const COUPLE_PHOTO_CREDIT_NAME = "Zeroart";
+    const COUPLE_PHOTO_CREDIT_LINK = "https://vgen.co/Zeroart";      // e.g. "https://instagram.com/artistname" — leave "" for name only
+
+    function openCouplePhoto() {
+      const a = document.getElementById('coupleCreditLink');
+      a.textContent = COUPLE_PHOTO_CREDIT_NAME;
+      if (COUPLE_PHOTO_CREDIT_LINK) { a.href = COUPLE_PHOTO_CREDIT_LINK; a.removeAttribute('aria-disabled'); a.style.pointerEvents = ''; }
+      else { a.removeAttribute('href'); a.style.pointerEvents = 'none'; }
+      document.getElementById('coupleModal').classList.remove('hidden');
+    }
+    function closeCouplePhoto() { document.getElementById('coupleModal').classList.add('hidden'); }
+    // No right-click / long-press save / dragging on the couple picture
+    ['contextmenu', 'dragstart'].forEach(ev => document.addEventListener(ev, e => {
+      if (e.target.closest && e.target.closest('.couple-portrait, .couple-photo-frame')) e.preventDefault();
+    }));
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape' && !document.getElementById('coupleModal').classList.contains('hidden')) closeCouplePhoto();
+    });
+
     // Terms & Conditions popup (no tick box; entering the guestbook means agreeing)
     function openTerms() { document.getElementById('termsModal').classList.remove('hidden'); }
     function closeTerms() { document.getElementById('termsModal').classList.add('hidden'); }
@@ -5309,6 +5395,15 @@ function triggerGuestDownload(event) {
       <p>Uploads open on <b id="notOpenDate">1 May 2027, 10:00 AM</b>.<br>Feel free to explore the booth until then. We can't wait to see your memories! 💕</p>
       <div id="notOpenCountdown" class="notice-count"></div>
       <button onclick="closeNotOpen()">Okay, got it</button>
+    </div>
+  </div>
+
+  <!-- 💑 Couple picture popup (no download: shown as a background behind an invisible cover) -->
+  <div id="coupleModal" class="notice-overlay hidden" onclick="closeCouplePhoto()">
+    <div class="notice-card couple-card" onclick="event.stopPropagation()" role="dialog" aria-modal="true" aria-label="Akmal &amp; Musfirah">
+      <div class="couple-photo-frame" aria-hidden="true"><span class="photo-shield"></span></div>
+      <p class="couple-credit">Art by <a id="coupleCreditLink" href="#" target="_blank" rel="noopener noreferrer">Artist Name</a></p>
+      <button onclick="closeCouplePhoto()">Close</button>
     </div>
   </div>
 
