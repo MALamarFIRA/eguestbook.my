@@ -1495,6 +1495,25 @@
     -webkit-backdrop-filter: none;
   }
   .hero-photo .welcome-img { width: 100%; height: 100%; object-fit: cover; border-radius: 195px 195px 14px 14px; }
+
+  /* 🔍 Welcome photo zoom — crops the bottom (legs) without changing the photo file.
+     --welcome-zoom:  how far to zoom in (1 = no zoom, 1.4 = 40% closer)
+     --welcome-focus: which spot stays in view while zooming (left-right %, top-bottom %).
+                      Smaller second number = keeps more of the top (faces). */
+  .hero-photo { --welcome-zoom: 1.4; --welcome-focus: 50% 18%; }
+  .welcome-zoom {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    border-radius: 195px 195px 14px 14px;
+    -webkit-mask-image: -webkit-radial-gradient(white, black);   /* keeps the rounded clip on iPhone */
+  }
+  .hero-photo .welcome-zoom .welcome-img {
+    border-radius: 0;
+    object-position: var(--welcome-focus);
+    transform: scale(var(--welcome-zoom));
+    transform-origin: var(--welcome-focus);
+  }
   .menu-list { flex: 0 0 auto; gap: clamp(6px, 1.1vh, 10px); }
   .menu-item {
     display: flex;
@@ -1923,7 +1942,9 @@
     </div>
 
     <div class="glass-container hero-photo">
-      <img class="welcome-img" src="https://lh3.googleusercontent.com/d/1w-vRs2hl2YtY1IqRdBLrVzoHdJgtVxPO" alt="Akmal &amp; Musfirah">
+      <div class="welcome-zoom">
+        <img class="welcome-img" src="https://lh3.googleusercontent.com/d/1w-vRs2hl2YtY1IqRdBLrVzoHdJgtVxPO" alt="Akmal &amp; Musfirah">
+      </div>
     </div>
 
     <div id="openingBanner" class="opening-banner hidden">
