@@ -2119,7 +2119,7 @@
       <div id="themeHint" class="swipe-hint gone">👆 Swipe for themes</div>
       <div id="themeTag" class="filter-name-tag"></div>
       <div id="themeDots" class="filter-dots"></div>
-      <button id="timerBtn" class="timer-btn" type="button" onclick="cycleBoothTimer()" aria-label="Countdown timer">⏱️ 3s</button>
+      <button id="timerBtn" class="timer-btn" type="button" onclick="cycleBoothTimer()" aria-label="Countdown timer">⏱️ Off</button>
       <div id="countdownOverlay" class="countdown-overlay hidden"></div>
       <div id="flashOverlay" class="flash-overlay"></div>
       <div id="camFallback" class="cam-fallback hidden">
@@ -4065,7 +4065,7 @@ function triggerGuestDownload(event) {
 
     const LIVE_PREVIEW_SCALE = 0.5;   // live preview draws at half size to stay smooth on phones
     const TIMER_OPTIONS = [0, 3, 5];  // seconds; 0 = no countdown (snaps instantly)
-    const DEFAULT_TIMER = 3;          // what the timer button starts on
+    const DEFAULT_TIMER = 0;          // what the timer button starts on (0 = Off, 3 or 5 = seconds)
     const NO_TIMER_GAP_MS = 1500;     // pause between shots on multi-photo frames when timer is Off
 
     // ---- Templates (add more by copying one of these) -------------------
